@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -63,4 +64,23 @@ test('readDoc: 앞머리 없음', () => {
 test('readDoc: 날짜가 문자열로 남음', () => {
   const root = tmp({ 'a.md': '---\ndate: 2026-01-02\n---\n' });
   assert.equal(readDoc(root, 'a.md').data.date, '2026-01-02');
+});
+
+test('listFiles: git 레포면 .gitignore된 파일을 제외한다', () => {
+  const root = tmp({
+    '.gitignore': '.DS_Store\n.venv/\n',
+    'docs/a.md': 'x', 'docs/.DS_Store': 'x', '.venv/x/README.md': 'records: y', 'docs/new.md': 'x',
+  });
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  execFileSync('git', ['add', 'docs/a.md', '.gitignore'], { cwd: root });
+  const all = ['**'];
+  assert.deepEqual(listFiles(root, all, []), ['.gitignore', 'docs/a.md', 'docs/new.md']);
+});
+
+test('listFiles: git에 추적되지만 지워진 파일은 빠진다', () => {
+  const root = tmp({ 'docs/a.md': 'x', 'docs/b.md': 'x' });
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  execFileSync('git', ['add', '-A'], { cwd: root });
+  fs.rmSync(path.join(root, 'docs/b.md'));
+  assert.deepEqual(listFiles(root, ['docs/**'], []), ['docs/a.md']);
 });
