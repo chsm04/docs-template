@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 견본 프로젝트(records 없음)에서 실제 pre-commit 훅을 끝까지 돌린다.
 # doccheck 훅은 이 레포의 현재 HEAD를, lychee와 markdownlint는 원격 레포를 쓴다.
-set -u
+set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HEAD_SHA="$(git -C "$REPO" rev-parse HEAD)" || { echo "e2e: 실패 - 이 레포의 HEAD를 읽을 수 없어요"; exit 1; }
@@ -9,7 +9,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 SAMPLE="$TMP/sample"
 STEP="준비"
-trap 'rc=$?; [ "$rc" -ne 0 ] && echo "e2e: 실패 - 단계: $STEP"; rm -rf "$TMP"' EXIT
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then echo "e2e: 실패 - 단계: $STEP"; fi; rm -rf "$TMP"' EXIT
 
 cp -R "$REPO/work-repo" "$SAMPLE"
 cd "$SAMPLE" || exit 1
@@ -37,14 +37,23 @@ STEP="lychee가 깨진 링크를 잡는지"
 cp docs/roadmap.md "$TMP/roadmap.bak"
 printf '\n[x](./없음.md)\n' >> docs/roadmap.md
 git add -A
-if pre-commit run lychee --all-files; then exit 1; fi
+# 훅이 실제로 돌아 실패(종료 1)했고, 출력에 깨진 링크가 보여야 한다.
+out="$(pre-commit run lychee --all-files 2>&1)" && rc=0 || rc=$?
+echo "$out"
+[ "$rc" -eq 1 ] || exit 1
+echo "$out" | grep -q '없음.md\|%EC%97%86%EC%9D%8C.md' || exit 1
+echo "$out" | grep -q 'hook id: lychee' || exit 1
 cp "$TMP/roadmap.bak" docs/roadmap.md
 
 # 공백 없는 제목은 markdownlint-cli2가 잡아야 한다.
 STEP="markdownlint-cli2가 공백 없는 제목을 잡는지"
 printf '\n#제목\n' >> docs/roadmap.md
 git add -A
-if pre-commit run markdownlint-cli2 --all-files; then exit 1; fi
+out="$(pre-commit run markdownlint-cli2 --all-files 2>&1)" && rc=0 || rc=$?
+echo "$out"
+[ "$rc" -eq 1 ] || exit 1
+echo "$out" | grep -q 'MD018' || exit 1
+echo "$out" | grep -q 'hook id: markdownlint-cli2' || exit 1
 
 STEP="끝"
 echo "e2e: 통과"
