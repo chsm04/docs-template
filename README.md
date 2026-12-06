@@ -34,12 +34,14 @@ records 레포 폴더 4개:
 
 ## 적용 방법
 
-작업 레포에 적용한다.
+새 프로젝트에 적용한다. 이 레포 루트의 `README.md`는 구성요소 README의 틀이라 복사 대상이 아니다.
 
 ```bash
 cp -R path/to/docs-template/work-repo/. .
 pre-commit install
 ```
+
+주의: `cp -R`은 대상에 이미 있는 `README.md`, `AGENTS.md`, `.github/workflows/docs.yml`을 덮어쓴다. 기존 프로젝트라면 먼저 백업하거나 파일을 하나씩 골라 복사한다.
 
 비공개 레포라서 CI에는 읽기 토큰이 필요하다. 이 레포를 읽을 수 있는 읽기 전용 토큰을 만들어 CI 비밀값 `DOCS_TEMPLATE_TOKEN`에 넣는다. 복사한 `.github/workflows/`가 이 값을 쓴다.
 
@@ -89,7 +91,7 @@ DOCCHECK_RECORDS_PATH=../records pre-commit run --all-files
 | `record-schema` | 기록 앞머리 스키마 위반 (records 레포) | 실패 | records 레포 자체 |
 | `supersede` | `superseded_by` 대상 없음, 또는 양쪽 불일치 (records 레포) | 실패 | records 레포 자체 |
 
-records가 필요한 검사는 `records_path`가 없으면 건너뛰고 "skip"과 이유를 출력한다. 조용히 넘어가지 않는다.
+records가 필요한 검사는 `records_path`가 없으면 건너뛰고 `건너뜀 [<id>]: <이유>` 줄을 출력한다. 조용히 넘어가지 않는다.
 
 doccheck가 아닌 훅:
 

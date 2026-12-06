@@ -12,19 +12,31 @@ function getValidator() {
   return validator;
 }
 
+// 접두 매칭이 `…/records`로 `…/records-ui`를 잡지 않도록 뒤에 경계를 요구한다.
+function hasUrl(body, url) {
+  const u = url.replace(/\/+$/, '');
+  let i = body.indexOf(u);
+  while (i !== -1) {
+    const next = body[i + u.length];
+    if (next === undefined || !/[A-Za-z0-9_-]/.test(next)) return true;
+    i = body.indexOf(u, i + 1);
+  }
+  return false;
+}
+
 const fail = (check, file, message) => ({ level: 'fail', check, file, message });
 
 export function checkAllow(ctx) {
   const ok = picomatch(ctx.config.allow, { dot: true });
   return ctx.files
     .filter((f) => !ok(f))
-    .map((f) => fail('allow', f, '허용 경로 밖의 문서예요'));
+    .map((f) => fail('allow', f, '허용 경로 밖의 문서예요. 허용 경로로 옮기거나 doccheck.yaml의 allow에 추가해요'));
 }
 
 export function checkDateName(ctx) {
   return ctx.files
     .filter((f) => /\d{4}-\d{2}-\d{2}/.test(path.posix.basename(f)))
-    .map((f) => fail('date-name', f, '파일 이름에 날짜를 넣지 말아요'));
+    .map((f) => fail('date-name', f, '파일 이름에 날짜가 있어요. 날짜 없는 이름으로 바꾸고 문서를 직접 고쳐요'));
 }
 
 export function checkSchema(ctx) {
@@ -72,7 +84,7 @@ export function checkRecordsLink(ctx) {
   const out = [];
   for (const file of [...targets].sort()) {
     const body = ctx.docs.get(file)?.body ?? readDoc(root, file).body;
-    if (config.recordsUrl && body.includes(config.recordsUrl)) {
+    if (config.recordsUrl && hasUrl(body, config.recordsUrl)) {
       out.push(fail('records-link', file, '본문에 records 주소가 있어요'));
     } else if (/\brecords:/.test(body)) {
       out.push(fail('records-link', file, '본문에 records: 표기가 있어요'));

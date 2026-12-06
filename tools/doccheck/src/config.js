@@ -21,7 +21,7 @@ const DEFAULT_ALLOW = [
 function strList(raw, key, fallback) {
   if (raw[key] === undefined || raw[key] === null) return [...fallback];
   if (!Array.isArray(raw[key]) || !raw[key].every((v) => typeof v === 'string')) {
-    throw new ConfigError(`doccheck.yaml: ${key}는 문자열 목록이어야 합니다`);
+    throw new ConfigError(`doccheck.yaml: ${key}는 문자열 목록이어야 해요`);
   }
   return [...raw[key]];
 }
@@ -29,7 +29,7 @@ function strList(raw, key, fallback) {
 function optStr(raw, key) {
   if (raw[key] === undefined || raw[key] === null) return null;
   if (typeof raw[key] !== 'string') {
-    throw new ConfigError(`doccheck.yaml: ${key}는 문자열이어야 합니다`);
+    throw new ConfigError(`doccheck.yaml: ${key}는 문자열이어야 해요`);
   }
   return raw[key];
 }
@@ -41,15 +41,15 @@ export function loadConfig(root, env = process.env) {
     try {
       raw = parse(fs.readFileSync(file, 'utf8'), { schema: 'core' }) ?? {};
     } catch (e) {
-      throw new ConfigError(`doccheck.yaml을 읽을 수 없습니다: ${e.message}`);
+      throw new ConfigError(`doccheck.yaml을 읽을 수 없어요: ${e.message}`);
     }
     if (typeof raw !== 'object' || Array.isArray(raw)) {
-      throw new ConfigError('doccheck.yaml: 최상위는 키-값 목록이어야 합니다');
+      throw new ConfigError('doccheck.yaml: 최상위는 키-값 목록이어야 해요');
     }
   }
   const mode = raw.mode ?? 'work';
   if (mode !== 'work' && mode !== 'records') {
-    throw new ConfigError(`doccheck.yaml: mode는 work 또는 records여야 합니다 (받은 값: ${mode})`);
+    throw new ConfigError(`doccheck.yaml: mode는 work 또는 records여야 해요 (받은 값: ${mode})`);
   }
   const rp = env?.DOCCHECK_RECORDS_PATH || optStr(raw, 'records_path');
   return {
