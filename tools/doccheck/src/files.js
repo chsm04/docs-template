@@ -4,36 +4,36 @@ import path from 'node:path';
 import picomatch from 'picomatch';
 import { parse } from 'yaml';
 
-function walk(root, rel, out, keepUnderscore = false) {
+function walk(root, rel, out, keepUnderscore = false, keepNodeModules = false) {
   for (const ent of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
     const name = ent.name;
-    if (name === '.git' || name === 'node_modules' || (!keepUnderscore && name.startsWith('_'))) continue;
+    if (name === '.git' || (!keepNodeModules && name === 'node_modules') || (!keepUnderscore && name.startsWith('_'))) continue;
     const r = rel ? `${rel}/${name}` : name;
-    if (ent.isDirectory()) walk(root, r, out, keepUnderscore);
+    if (ent.isDirectory()) walk(root, r, out, keepUnderscore, keepNodeModules);
     else if (ent.isFile()) out.push(r);
   }
 }
 
 // 루트가 git 레포면 git이 무시하는 파일을 빼고 목록을 얻는다. 아니면 null.
-function gitFiles(root, keepUnderscore = false) {
+function gitFiles(root, keepUnderscore = false, keepNodeModules = false) {
   const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
   try {
     if (fs.realpathSync(git(['rev-parse', '--show-toplevel']).trim()) !== fs.realpathSync(root)) return null;
     return git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
       .split('\0')
-      .filter((f) => f && fs.existsSync(path.join(root, f)) && !f.split('/').some((m) => m === '.git' || m === 'node_modules' || (!keepUnderscore && m.startsWith('_'))));
+      .filter((f) => f && fs.existsSync(path.join(root, f)) && !f.split('/').some((m) => m === '.git' || (!keepNodeModules && m === 'node_modules') || (!keepUnderscore && m.startsWith('_'))));
   } catch {
     return null;
   }
 }
 
-// docs/generated/ 아래 전부. scan·ignore와 무관하고, `_`로 시작하는 이름도 포함한다.
+// docs/generated/ 아래 전부. scan·ignore와 무관하고, `_`로 시작하는 이름과 node_modules 아래 추적 파일도 포함한다.
 export function listGenerated(root, dir = 'docs/generated/') {
-  let all = gitFiles(root, true);
+  let all = gitFiles(root, true, true);
   if (!all) {
     all = [];
     const base = dir.replace(/\/$/, '');
-    if (fs.existsSync(path.join(root, base))) walk(root, base, all, true);
+    if (fs.existsSync(path.join(root, base))) walk(root, base, all, true, true);
   }
   return all.filter((f) => f.startsWith(dir)).sort();
 }
