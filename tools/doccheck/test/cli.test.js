@@ -83,3 +83,23 @@ test('mode: foo -> 종료 2', () => {
     fs.rmSync(d, { recursive: true, force: true });
   }
 });
+
+function runArgs(args) {
+  const r = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+}
+
+test('없는 root -> 종료 2, 스택 트레이스 없음', () => {
+  const r = runArgs(['--root', path.join(os.tmpdir(), 'doccheck-nonexistent-xyz')]);
+  assert.equal(r.code, 2);
+  assert.ok(!/\n\s+at /.test(r.err + r.out));
+  assert.ok(!/ENOENT/.test(r.err + r.out));
+});
+
+test('알 수 없는 인자 -> 종료 2', () => {
+  assert.equal(runArgs(['--foo']).code, 2);
+});
+
+test('--root 값 없음 -> 종료 2', () => {
+  assert.equal(runArgs(['--root']).code, 2);
+});

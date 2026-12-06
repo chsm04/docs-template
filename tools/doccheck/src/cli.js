@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import fs from 'node:fs';
 import path from 'node:path';
 import { ConfigError } from './config.js';
 import { run } from './run.js';
@@ -16,7 +17,15 @@ function parseArgs(argv) {
       throw new ConfigError(`알 수 없는 인자예요: ${argv[i]}`);
     }
   }
-  return path.resolve(root);
+  const abs = path.resolve(root);
+  let isDir = false;
+  try {
+    isDir = fs.statSync(abs).isDirectory();
+  } catch {
+    // 없는 경로는 아래에서 설정 오류로 처리한다.
+  }
+  if (!isDir) throw new ConfigError(`--root 가 디렉터리가 아니에요: ${root}`);
+  return abs;
 }
 
 try {
@@ -28,6 +37,7 @@ try {
     console.error(`doccheck: 설정 오류: ${e.message}`);
     process.exitCode = 2;
   } else {
-    throw e;
+    console.error(`doccheck: 예기치 못한 오류가 났어요: ${e instanceof Error ? e.message : String(e)}`);
+    process.exitCode = 2;
   }
 }
