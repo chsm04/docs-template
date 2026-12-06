@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCtx } from '../src/context.js';
@@ -17,7 +19,7 @@ test('sources: proposed, superseded, 없음을 잡는다', () => {
   assert.equal(r.length, 3);
   assert.ok(r.every((x) => x.level === 'fail' && x.check === 'sources'));
   const msg = r.map((x) => x.message).join('\n');
-  for (const w of ['proposed', 'superseded', '없음']) assert.ok(msg.includes(w), w);
+  for (const w of ['proposed', 'superseded', '없어요']) assert.ok(msg.includes(w), w);
 });
 
 test('sources: 레포 밖을 가리키는 id는 건너뛴다', () => {
@@ -28,7 +30,7 @@ test('sources: 레포 밖을 가리키는 id는 건너뛴다', () => {
 test('sources: 앞머리 없는 기록', () => {
   const r = checkSources(ctxOf('sources', rec('no-frontmatter'))).filter((x) => x.file === 'docs/specs/2026-03-02-fm.md');
   assert.equal(r.length, 1);
-  assert.ok(r[0].message.includes('앞머리 없음'));
+  assert.ok(r[0].message.includes('앞머리가 없어요'));
 });
 
 test('uncited: 인용 안 된 accepted 결정 하나', () => {
@@ -74,4 +76,46 @@ test('records.js 보조 함수', () => {
   assert.equal(listRecordIds(dir, 'acme').length, 4);
   assert.equal(listRecordIds(dir).length, 4);
   assert.deepEqual(listRecordIds(dir, '_project'), []);
+});
+
+function tmpRecords(files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'doccheck-rec-'));
+  for (const [rel, text] of Object.entries(files)) {
+    const p = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, text);
+  }
+  return dir;
+}
+const uncitedCtx = (recordsPath) => {
+  const c = ctxOf('uncited', recordsPath);
+  c.config.recordsProject = 'acme';
+  return c;
+};
+
+test('uncited: 경고 문구', () => {
+  const r = checkUncited(uncitedCtx(rec('clean')));
+  assert.equal(r.length, 1);
+  assert.equal(r[0].message, '어느 정본도 인용하지 않는 확정 결정이에요');
+});
+
+test('uncited: status가 draft이거나 없으면 실패', () => {
+  const dir = tmpRecords({
+    'acme/decisions/a.md': '---\nstatus: draft\n---\nx\n',
+    'acme/decisions/b.md': '---\ndecided: 2026-01-01\n---\nx\n',
+    'acme/decisions/c.md': '---\nstatus: accepted\n---\nx\n',
+  });
+  const r = checkUncited(uncitedCtx(dir));
+  const by = Object.fromEntries(r.map((x) => [x.file, x]));
+  assert.equal(by['acme/decisions/a'].level, 'fail');
+  assert.ok(by['acme/decisions/a'].message.includes('draft'));
+  assert.equal(by['acme/decisions/b'].level, 'fail');
+  assert.ok(by['acme/decisions/b'].message.includes('status 없음'));
+  assert.equal(by['acme/decisions/c'].level, 'warn');
+});
+
+test('uncited: records_project 디렉터리가 없으면 skip', () => {
+  const dir = tmpRecords({ 'other/decisions/a.md': '---\nstatus: accepted\n---\nx\n' });
+  const r = checkUncited(uncitedCtx(dir));
+  assert.deepEqual(r, [{ level: 'skip', check: 'uncited', message: 'records_project 없음 (acme)' }]);
 });

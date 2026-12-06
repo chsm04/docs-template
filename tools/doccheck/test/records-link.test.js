@@ -26,3 +26,13 @@ test('records_url 없으면 주소는 안 걸리고 records: 표기만 걸린다
   const r = checkRecordsLink(buildCtx(dir, {}));
   assert.deepEqual(r.map((x) => x.file), ['AGENTS.md', 'svc/README.md']);
 });
+
+test('records_url은 경계 있는 접두로 비교한다', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'doccheck-rl-'));
+  fs.mkdirSync(path.join(dir, 'docs'));
+  fs.writeFileSync(path.join(dir, 'doccheck.yaml'), 'records_url: https://example.com/org/records\n');
+  fs.writeFileSync(path.join(dir, 'docs/definition.md'), '---\ntopic: d\n---\n[ui](https://example.com/org/records-ui)\n');
+  fs.writeFileSync(path.join(dir, 'docs/roadmap.md'), '---\ntopic: r\n---\n[x](https://example.com/org/records/blob/main/a)\n');
+  const r = checkRecordsLink(buildCtx(dir, {}));
+  assert.deepEqual(r.map((x) => x.file), ['docs/roadmap.md']);
+});
