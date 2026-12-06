@@ -76,6 +76,17 @@ out="$(pre-commit run markdownlint-cli2 --all-files 2>&1)" && rc=0 || rc=$?
 echo "$out"
 [ "$rc" -eq 0 ] || exit 1
 rm docs/generated/bad.md
+STEP="lychee가 생성물의 깨진 상대 링크를 잡는지"
+printf '[x](./없음.md)\n' > docs/generated/link.md
+printf '  - docs/generated/link.md\n' >> doccheck.yaml
+git add -A
+out="$(pre-commit run lychee --all-files 2>&1)" && rc=0 || rc=$?
+echo "$out"
+[ "$rc" -eq 1 ] || exit 1
+grep -q 'docs/generated/link.md' <<<"$out" || exit 1
+grep -q '없음.md\|%EC%97%86%EC%9D%8C.md' <<<"$out" || exit 1
+grep -q 'hook id: lychee' <<<"$out" || exit 1
+rm docs/generated/link.md
 cp "$TMP/doccheck.bak" doccheck.yaml
 rm -rf docs/generated
 

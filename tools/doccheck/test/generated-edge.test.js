@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -75,4 +76,14 @@ test('생성물 README의 records: 표기는 records-link 실패가 아니다', 
 test('점 파일 생성물은 ** 선언으로 통과', () => {
   const r = run(proj('generated:\n  - docs/generated/**\n', { 'docs/generated/.nojekyll': '' }), {});
   assert.deepEqual(gen(r), []);
+});
+
+test('git 저장소에서 docs/generated 중간의 node_modules 아래 추적 파일도 생성물로 센다', () => {
+  const dir = proj('', { 'docs/generated/api/node_modules/pkg/index.html': '<p>x</p>' });
+  const g = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
+  g('init', '-q');
+  g('add', '-A');
+  assert.deepEqual(gen(run(dir, {})).map((x) => x.file), ['docs/generated/api/node_modules/pkg/index.html']);
+  fs.writeFileSync(path.join(dir, 'doccheck.yaml'), 'generated:\n  - docs/generated/**\n');
+  assert.deepEqual(gen(run(dir, {})), []);
 });
