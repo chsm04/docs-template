@@ -43,7 +43,7 @@ export function readDoc(root, relPath) {
     else if (typeof data !== 'object' || Array.isArray(data)) doc.parseError = '앞머리는 키-값 목록이어야 합니다';
     else doc.data = data;
   } catch (e) {
-    doc.parseError = e.message;
+    doc.parseError = String(e.message).split('\n')[0].replace(/\s+/g, ' ').trim();
   }
   return doc;
 }

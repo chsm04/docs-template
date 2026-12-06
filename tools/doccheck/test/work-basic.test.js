@@ -27,6 +27,7 @@ test('schema: 4건, d는 YAML 언급', () => {
   const r = checkSchema(fx('schema'));
   assert.deepEqual(r.map((x) => x.file), ['docs/specs/a.md', 'docs/specs/b.md', 'docs/specs/c.md', 'docs/specs/d.md']);
   assert.ok(r[3].message.includes('YAML'));
+  assert.ok(!r[3].message.includes('\n'));
   assert.ok(r[2].message.includes('/sources/0'));
   assert.ok(r.every((x) => x.level === 'fail'));
 });
