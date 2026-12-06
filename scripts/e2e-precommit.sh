@@ -77,6 +77,7 @@ echo "$out"
 [ "$rc" -eq 0 ] || exit 1
 rm docs/generated/bad.md
 cp "$TMP/doccheck.bak" doccheck.yaml
+rm -rf docs/generated
 
 # 생성물 위반 1: 선언 안 한 파일은 generated만 실패한다.
 STEP="doccheck가 선언 안 한 생성물을 잡는지"
