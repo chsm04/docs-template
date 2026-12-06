@@ -99,19 +99,30 @@ test('uncited: 경고 문구', () => {
   assert.equal(r[0].message, '어느 정본도 인용하지 않는 확정 결정이에요');
 });
 
-test('uncited: status가 draft이거나 없으면 실패', () => {
+test('uncited: status가 accepted가 아닌 결정은 경고도 실패도 없다', () => {
   const dir = tmpRecords({
     'acme/decisions/a.md': '---\nstatus: draft\n---\nx\n',
     'acme/decisions/b.md': '---\ndecided: 2026-01-01\n---\nx\n',
     'acme/decisions/c.md': '---\nstatus: accepted\n---\nx\n',
   });
   const r = checkUncited(uncitedCtx(dir));
-  const by = Object.fromEntries(r.map((x) => [x.file, x]));
-  assert.equal(by['acme/decisions/a'].level, 'fail');
-  assert.ok(by['acme/decisions/a'].message.includes('draft'));
-  assert.equal(by['acme/decisions/b'].level, 'fail');
-  assert.ok(by['acme/decisions/b'].message.includes('status 없음'));
-  assert.equal(by['acme/decisions/c'].level, 'warn');
+  assert.deepEqual(r.map((x) => [x.level, x.file]), [['warn', 'acme/decisions/c']]);
+});
+
+test('sources: 인용한 기록이 draft이거나 status가 없으면 실패', () => {
+  const dir = tmpRecords({
+    'acme/decisions/d.md': '---\nstatus: draft\n---\nx\n',
+    'acme/decisions/n.md': '---\ndecided: 2026-01-01\n---\nx\n',
+    'acme/decisions/ok.md': '---\nstatus: accepted\n---\nx\n',
+  });
+  const wd = tmpRecords({
+    'docs/specs/x.md': '---\ntopic: x\nsources:\n  - acme/decisions/d\n  - acme/decisions/n\n  - acme/decisions/ok\n---\nx\n',
+  });
+  const r = checkSources(buildCtx(wd, { DOCCHECK_RECORDS_PATH: dir }));
+  assert.equal(r.length, 2);
+  assert.ok(r.every((x) => x.level === 'fail' && x.check === 'sources'));
+  assert.ok(r[0].message.includes('draft'));
+  assert.ok(r[1].message.includes('status 없음'));
 });
 
 test('uncited: records_project 디렉터리가 없으면 skip', () => {

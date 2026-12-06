@@ -35,8 +35,9 @@ export function checkSources(ctx) {
     if (!r) fail(file, `인용한 기록이 없어요: ${id}`);
     else if (!r.hasFrontmatter) fail(file, `인용한 기록에 앞머리가 없어요: ${id}`);
     else if (!r.data) fail(file, `인용한 기록의 앞머리를 읽을 수 없어요: ${id}`);
-    else if (['proposed', 'superseded', 'retired'].includes(r.data.status)) {
-      fail(file, `인용한 기록이 ${r.data.status} 상태예요: ${id}`);
+    else if (r.data.status !== 'accepted') {
+      const shown = r.data.status === undefined || r.data.status === null ? 'status 없음' : `${r.data.status} 상태`;
+      fail(file, `인용한 기록이 ${shown}예요. accepted인 기록만 인용할 수 있어요: ${id}`);
     }
   }
   return results;
@@ -53,13 +54,7 @@ export function checkUncited(ctx) {
   for (const id of listRecordIds(rec.dir, project)) {
     if (!id.includes('/decisions/') || cited.has(id)) continue;
     const r = readRecord(rec.dir, id);
-    const status = r?.data?.status;
-    if (['proposed', 'superseded', 'retired'].includes(status)) continue;
-    if (status !== 'accepted') {
-      const shown = status === undefined || status === null ? 'status 없음' : `status가 ${status}`;
-      results.push({ level: 'fail', check: 'uncited', file: id, message: `결정 상태를 알 수 없어요 (${shown}). proposed, accepted, superseded, retired 중 하나로 고쳐요` });
-      continue;
-    }
+    if (r?.data?.status !== 'accepted') continue;
     results.push({ level: 'warn', check: 'uncited', file: id, message: '어느 정본도 인용하지 않는 확정 결정이에요' });
   }
   return results;
