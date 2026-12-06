@@ -101,13 +101,15 @@ export function checkGenerated(ctx) {
   const out = [];
   const declared = globs.length ? picomatch(globs, { dot: true }) : () => false;
   for (const f of ctx.generatedFiles) {
-    if (!declared(f)) {
+    if (f.slice('docs/generated/'.length).split('/').some((m) => m.startsWith('_'))) {
+      out.push(fail('generated', f, '생성물 이름은 _로 시작할 수 없어요. 생성기의 출력 이름을 바꿔요'));
+    } else if (!declared(f)) {
       out.push(fail('generated', f, '선언하지 않은 생성물이에요. doccheck.yaml의 generated에 이 경로를 선언하거나, 생성물이 아니면 지워요'));
     }
   }
   for (const g of globs) {
     if (!ctx.generatedFiles.some((f) => picomatch.isMatch(f, g, { dot: true }))) {
-      out.push(fail('generated', undefined, `generated에 선언한 ${g}에 맞는 파일이 없어요. 생성 명령을 돌려 파일을 만들고 커밋해요`));
+      out.push(fail('generated', undefined, `generated에 선언한 ${g}에 맞는 파일이 없어요. 생성 명령을 돌려 파일을 만들고 커밋해요. 폴더라면 끝에 /**를 붙여요`));
     }
   }
   return out;

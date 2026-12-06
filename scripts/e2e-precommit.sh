@@ -101,5 +101,18 @@ echo "$out"
 grep -q '실패 \[generated\]: generated에 선언한 docs/generated/\*.txt' <<<"$out" || exit 1
 cp "$TMP/doccheck.bak" doccheck.yaml
 
+# 생성물 위반 3: _로 시작하는 생성물은 선언해도 generated만 실패한다.
+STEP="doccheck가 _로 시작하는 생성물을 잡는지"
+mkdir -p docs/generated
+printf 'x\n' > docs/generated/_hand.txt
+printf 'generated:\n  - docs/generated/**\n' >> doccheck.yaml
+git add -A
+out="$(pre-commit run doccheck --all-files 2>&1)" && rc=0 || rc=$?
+echo "$out"
+[ "$rc" -eq 1 ] || exit 1
+grep -q '실패 \[generated\] docs/generated/_hand.txt' <<<"$out" || exit 1
+! grep -E '^실패 \[(allow|schema|date-name|topic-dup|records-link)\]' <<<"$out" || exit 1
+cp "$TMP/doccheck.bak" doccheck.yaml
+
 STEP="끝"
 echo "e2e: 통과"
