@@ -16,6 +16,7 @@ const DEFAULT_ALLOW = [
   'docs/specs/*.md',
   'docs/rules/*.md',
   'docs/upstream/*.md',
+  'docs/generated/**',
 ];
 
 function strList(raw, key, fallback) {
@@ -32,6 +33,23 @@ function optStr(raw, key) {
     throw new ConfigError(`doccheck.yaml: ${key}는 문자열이어야 해요`);
   }
   return raw[key];
+}
+
+function generatedList(raw) {
+  const list = [...new Set(strList(raw, 'generated', []))];
+  for (const g of list) {
+    if (!g.startsWith('docs/generated/') || g === 'docs/generated/') {
+      throw new ConfigError(`doccheck.yaml: generated의 ${g}는 docs/generated/ 아래 파일이나 폴더(/**)를 가리켜야 해요`);
+    }
+    const parts = g.split('/');
+    if (parts.includes('..')) {
+      throw new ConfigError(`doccheck.yaml: generated의 ${g}에는 .. 를 쓸 수 없어요. docs/generated/ 아래 경로만 써요`);
+    }
+    if (parts.some((m) => m.startsWith('_'))) {
+      throw new ConfigError(`doccheck.yaml: generated의 ${g}에는 _로 시작하는 이름을 쓸 수 없어요. 생성기의 출력 이름을 바꿔요`);
+    }
+  }
+  return list;
 }
 
 export function loadConfig(root, env = process.env) {
@@ -51,12 +69,17 @@ export function loadConfig(root, env = process.env) {
   if (mode !== 'work' && mode !== 'records') {
     throw new ConfigError(`doccheck.yaml: mode는 work 또는 records여야 해요 (받은 값: ${mode})`);
   }
+  const generated = generatedList(raw);
+  if (mode === 'records' && generated.length) {
+    throw new ConfigError('doccheck.yaml: generated는 work 모드에서만 써요. records 모드에서는 지워요');
+  }
   const rp = env?.DOCCHECK_RECORDS_PATH || optStr(raw, 'records_path');
   return {
     mode,
     scan: strList(raw, 'scan', ['docs/**']),
     ignore: strList(raw, 'ignore', []),
     allow: strList(raw, 'allow', DEFAULT_ALLOW),
+    generated,
     recordsPath: rp ? path.resolve(root, rp) : null,
     recordsProject: optStr(raw, 'records_project'),
     recordsUrl: optStr(raw, 'records_url'),
