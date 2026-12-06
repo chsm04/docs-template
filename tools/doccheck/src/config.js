@@ -16,6 +16,7 @@ const DEFAULT_ALLOW = [
   'docs/specs/*.md',
   'docs/rules/*.md',
   'docs/upstream/*.md',
+  'docs/generated/**',
 ];
 
 function strList(raw, key, fallback) {
@@ -32,6 +33,16 @@ function optStr(raw, key) {
     throw new ConfigError(`doccheck.yaml: ${key}는 문자열이어야 해요`);
   }
   return raw[key];
+}
+
+function generatedList(raw) {
+  const list = strList(raw, 'generated', []);
+  for (const g of list) {
+    if (!g.startsWith('docs/generated/')) {
+      throw new ConfigError(`doccheck.yaml: generated의 ${g}는 docs/generated/로 시작해야 해요`);
+    }
+  }
+  return list;
 }
 
 export function loadConfig(root, env = process.env) {
@@ -57,6 +68,7 @@ export function loadConfig(root, env = process.env) {
     scan: strList(raw, 'scan', ['docs/**']),
     ignore: strList(raw, 'ignore', []),
     allow: strList(raw, 'allow', DEFAULT_ALLOW),
+    generated: generatedList(raw),
     recordsPath: rp ? path.resolve(root, rp) : null,
     recordsProject: optStr(raw, 'records_project'),
     recordsUrl: optStr(raw, 'records_url'),

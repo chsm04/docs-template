@@ -56,6 +56,49 @@ echo "$out"
 [ "$rc" -eq 1 ] || exit 1
 grep -q 'MD018' <<<"$out" || exit 1
 grep -q 'hook id: markdownlint-cli2' <<<"$out" || exit 1
+cp "$TMP/roadmap.bak" docs/roadmap.md
+
+# 생성물 선언이 있고 파일도 있는 깨끗한 상태는 통과해야 한다(날짜 이름·비md여도).
+STEP="선언한 생성물이 있는 상태에서 doccheck 통과"
+cp doccheck.yaml "$TMP/doccheck.bak"
+printf 'generated:\n  - docs/generated/*.txt\n' >> doccheck.yaml
+mkdir -p docs/generated
+printf 'dump\n' > docs/generated/2026-12-07-dump.txt
+git add -A
+out="$(pre-commit run doccheck --all-files 2>&1)" && rc=0 || rc=$?
+echo "$out"
+[ "$rc" -eq 0 ] || exit 1
+STEP="markdownlint가 생성물을 제외하는지"
+printf '#제목\n' > docs/generated/bad.md
+printf '  - docs/generated/bad.md\n' >> doccheck.yaml
+git add -A
+out="$(pre-commit run markdownlint-cli2 --all-files 2>&1)" && rc=0 || rc=$?
+echo "$out"
+[ "$rc" -eq 0 ] || exit 1
+rm docs/generated/bad.md
+cp "$TMP/doccheck.bak" doccheck.yaml
+
+# 생성물 위반 1: 선언 안 한 파일은 generated만 실패한다.
+STEP="doccheck가 선언 안 한 생성물을 잡는지"
+mkdir -p docs/generated
+printf 'x\n' > docs/generated/stray.txt
+git add -A
+out="$(pre-commit run doccheck --all-files 2>&1)" && rc=0 || rc=$?
+echo "$out"
+[ "$rc" -eq 1 ] || exit 1
+grep -q '실패 \[generated\] docs/generated/stray.txt' <<<"$out" || exit 1
+! grep -E '^실패 \[(allow|schema|date-name|topic-dup|records-link)\]' <<<"$out" || exit 1
+rm -rf docs/generated
+
+# 생성물 위반 2: 선언했는데 파일이 없으면 generated만 실패한다.
+STEP="doccheck가 선언했는데 없는 생성물을 잡는지"
+printf 'generated:\n  - docs/generated/*.txt\n' >> doccheck.yaml
+git add -A
+out="$(pre-commit run doccheck --all-files 2>&1)" && rc=0 || rc=$?
+echo "$out"
+[ "$rc" -eq 1 ] || exit 1
+grep -q '실패 \[generated\]: generated에 선언한 docs/generated/\*.txt' <<<"$out" || exit 1
+cp "$TMP/doccheck.bak" doccheck.yaml
 
 STEP="끝"
 echo "e2e: 통과"

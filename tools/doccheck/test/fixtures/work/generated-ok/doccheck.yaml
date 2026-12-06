@@ -1,0 +1,3 @@
+generated:
+  - docs/generated/*.txt
+  - docs/generated/api/**

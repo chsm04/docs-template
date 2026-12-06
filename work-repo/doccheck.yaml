@@ -3,3 +3,8 @@ mode: work
 # records_path: ../records
 # records_project: myproject
 # records_url: https://github.com/example/records
+# 코드에서 기계로 뽑은 문서는 docs/generated/ 아래에 두고 여기에 선언한다.
+# 선언한 경로에 맞는 파일이 없거나, 선언 없는 파일이 있으면 실패한다.
+# generated:
+#   - docs/generated/api/**
+#   - docs/generated/schema.txt

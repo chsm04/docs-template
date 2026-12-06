@@ -19,8 +19,9 @@ test('doccheck.yaml 없으면 기본값', () => {
   assert.deepEqual(c.ignore, []);
   assert.deepEqual(c.allow, [
     'docs/definition.md', 'docs/roadmap.md', 'docs/architecture.md',
-    'docs/specs/*.md', 'docs/rules/*.md', 'docs/upstream/*.md',
+    'docs/specs/*.md', 'docs/rules/*.md', 'docs/upstream/*.md', 'docs/generated/**',
   ]);
+  assert.deepEqual(c.generated, []);
   assert.equal(c.recordsPath, null);
   assert.equal(c.recordsProject, null);
   assert.equal(c.recordsUrl, null);
@@ -55,4 +56,11 @@ test('mode 잘못되면 ConfigError', () => {
 test('YAML 문법 오류와 잘못된 타입은 ConfigError', () => {
   assert.throws(() => loadConfig(tmp('mode: ['), {}), ConfigError);
   assert.throws(() => loadConfig(tmp('scan: 3\n'), {}), ConfigError);
+});
+
+test('generated 읽기와 검증', () => {
+  assert.deepEqual(loadConfig(tmp('generated: [docs/generated/*.txt]\n'), {}).generated, ['docs/generated/*.txt']);
+  for (const bad of ['generated: [docs/other/*.txt]\n', 'generated: [generated/x]\n', 'generated: 3\n']) {
+    assert.throws(() => loadConfig(tmp(bad), {}), (e) => e instanceof ConfigError && !e.message.includes('\n'));
+  }
 });
