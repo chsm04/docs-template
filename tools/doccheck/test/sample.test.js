@@ -72,6 +72,9 @@ const cases = [
     c.writeSample('AGENTS.md', fs.readFileSync(path.join(c.sample, 'AGENTS.md'), 'utf8') + `\nrecords:${A}\n`)],
   ['sources', 'sources', (c) =>
     c.writeSample('docs/specs/x.md', `---\ntopic: x-spec\nsources:\n  - acme/decisions/2026-05-05-none\n---\n\n# x\n`)],
+  ['generated 미선언', 'generated', (c) => c.writeSample('docs/generated/x.txt', 'x\n')],
+  ['generated 파일 없음', 'generated', (c) =>
+    fs.appendFileSync(path.join(c.sample, 'doccheck.yaml'), 'generated:\n  - docs/generated/*.txt\n')],
   ['uncited', 'uncited', (c) => c.writeRecords('acme/decisions/2026-01-02-z.md', REC())],
 ];
 for (const [name, check, inject] of cases) {
@@ -90,4 +93,12 @@ test('주입 supersede: records 모드에서 supersede 하나만', () =>
     c.writeRecords(`${A}.md`, REC('accepted', 'acme/decisions/2026-09-09-none'));
     const r = run(c.records, c.env);
     assert.deepEqual(checks(r), ['supersede'], format(r));
+  }));
+
+test('선언한 생성물이 있는 견본은 통과', () =>
+  withSample((c) => {
+    fs.appendFileSync(path.join(c.sample, 'doccheck.yaml'), 'generated:\n  - docs/generated/*.txt\n');
+    c.writeSample('docs/generated/2026-12-07-x.txt', 'x\n');
+    const r = run(c.sample, c.env);
+    assert.deepEqual(bad(r), [], format(r));
   }));
