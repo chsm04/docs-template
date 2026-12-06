@@ -23,12 +23,13 @@ topic: docs-rules
 - 같은 입력이면 같은 출력이 나오는 생성 명령만 쓴다.
 - 생성물은 `docs/generated/`에 두고 `doccheck.yaml`의 `generated`에 선언한다.
 - 생성물은 손으로 고치지 않고 생성 명령으로 다시 뽑는다.
+- 생성물 이름은 `_`로 시작하지 않게 짓는다.
 - 다시 뽑아 비교하는 훅은 프로젝트가 `repo: local` pre-commit 훅으로 건다.
 
 ## 근거 수준
 
-이 규칙은 여러 프로젝트에서 검증된 관행(arc42, Diátaxis, DEP-3 같은 널리 쓰이는 문서 구조와 생성물 점검 방식)까지만 쓴다. 효과가 증명된 방법은 아니다.
+이 규칙은 여러 프로젝트에서 쓰이는 검증된 관행까지만 근거로 삼는다. 효과가 수치로 증명된 방법은 아니다.
 
 ## 강제 수단
 
-`doccheck`의 앞머리·링크 검사와 pre-commit 훅. 생성물 재생성 비교는 프로젝트가 건 훅이 맡는다.
+`doccheck`(`allow`, `date-name`, `schema`, `topic-dup`, `records-link`, `generated`), `lychee`, `markdownlint-cli2`. 생성물 재생성 비교는 프로젝트가 건 훅이 맡는다.
