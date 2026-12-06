@@ -74,9 +74,9 @@ DOCCHECK_RECORDS_PATH=../records pre-commit run --all-files
 | `records_path` | records 로컬 경로 | 없음 |
 | `records_project` | records 안의 프로젝트 폴더 이름 | 없음 |
 | `records_url` | records 원격 주소 | 없음 |
-| `generated` | `docs/generated/` 아래 생성물 경로 glob 목록. 폴더는 `docs/generated/api/**`처럼 `/**`를 붙인다. `_`로 시작하는 조각, `..` 조각, `docs/generated/` 자체는 설정 오류다. 같은 경로를 두 번 적어도 한 번만 센다. `mode: records`에서는 설정 오류다 | 없음 |
+| `generated` | `docs/generated/` 아래 생성물 경로 glob 목록. 폴더는 `docs/generated/api/**`처럼 `/**`를 붙인다. `_`로 시작하는 조각, `..` 조각, `docs/generated/` 자체는 설정 오류다. 같은 경로를 두 번 적어도 한 번만 센다. `mode: records`에서 항목이 있으면 설정 오류다 | 없음 |
 
-이름이 `_`로 시작하는 파일은 틀이라 모든 검사에서 빠진다. 단 `docs/generated/` 아래는 예외다. 생성물 수집은 `scan`·`ignore`와 무관하게 `docs/generated/` 전체를 보고, 거기서 `_`로 시작하는 이름은 실패다. 생성물 이름은 `_`로 시작하지 않게 짓는다.
+이름이 `_`로 시작하는 파일은 틀이라 `doccheck`의 모든 검사에서 빠진다. lychee와 markdownlint-cli2는 틀도 검사한다. 단 `docs/generated/` 아래는 예외다. 생성물 수집은 `scan`·`ignore`와 무관하게 `docs/generated/` 전체를 보고, 거기서 `_`로 시작하는 이름은 실패다. 생성물 이름은 `_`로 시작하지 않게 짓는다.
 
 ## 검사 목록
 
@@ -178,8 +178,31 @@ if ! bash scripts/gen-docs.sh "$tmp"; then
 fi
 
 # 차이, 새 파일(.gitignore 대상 포함), 사라진 파일을 모두 잡는다.
-if ! diff -r "$tmp" docs/generated >&2; then
-  echo "docs/generated/가 원천과 맞지 않아요. 'npm run docs:gen'으로 다시 뽑고 'git add docs/generated'를 하세요." >&2
+if ! diffout=$(diff -r "$tmp" docs/generated 2>&1); then
+  echo "$diffout" >&2
+  echo "docs/generated/가 원천과 맞지 않아요. 'npm run docs:gen'으로 다시 뽑고 'git add docs/generated'를 해요." >&2
+  # 'Only in docs/generated' 줄의 파일은 생성기가 더 이상 만들지 않는 옛 출력이다.
+  printf '%s\n' "$diffout" | sed -n 's#^Only in \(docs/generated[^:]*\): \(.*\)$#\1/\2#p' |
+    while IFS= read -r old; do
+      if git ls-files --error-unmatch -- "$old" >/dev/null 2>&1; then
+        echo "생성기가 만들지 않는 파일이에요. 'git rm -r -- $old'를 해요." >&2
+      else
+        echo "생성기가 만들지 않는 파일이에요. 'rm -r -- $old'를 해요." >&2
+      fi
+    done
+  exit 1
+fi
+
+# 작업 사본이 인덱스와 같은지 본다. 둘째 글자가 공백이 아닌 줄은
+# 추적 안 됨(??), 무시됨(!!), 스테이징 안 된 변경이다.
+pending=$(git status --porcelain --untracked-files=all --ignored -- docs/generated |
+  awk 'substr($0, 2, 1) != " "')
+if [ -n "$pending" ]; then
+  echo "$pending" >&2
+  echo "docs/generated/에 커밋에 안 들어가는 변경이 있어요. 'git add docs/generated'를 해요." >&2
+  if printf '%s\n' "$pending" | grep -q '^!!'; then
+    echo "'!!' 줄은 .gitignore에 걸린 파일이에요. 출력 이름을 바꾸거나 .gitignore에서 'docs/generated/'를 예외로 둬요." >&2
+  fi
   exit 1
 fi
 ```
@@ -188,19 +211,23 @@ CI에서는 `pre-commit run` 앞에 프로젝트가 생성 도구 설치 단계(
 
 실측 환경은 macOS, node 22, pre-commit 4.5.1, dependency-cruiser 17.4.3이고 입력은 JS 모듈 5개다. 재현성은 두 가지로 쟀다. 같은 입력으로 `npm run docs:gen`을 3번 돌린 sha256이 같았고, 다른 경로에 clone해서 뽑은 sha256도 같았다. 시간은 생성 단독(`npm run docs:gen`)이 0.5~0.7초, 훅 전체(`pre-commit run --all-files`, 훅 하나)가 0.6~0.7초였다.
 
-확인한 동작은 다음과 같다.
+확인한 동작은 다음과 같다. 위 스크립트를 그대로 옮겨 `pre-commit run --all-files`, 실제 `git commit`, 새 clone으로 돌렸다.
 
 | 상황 | 결과 |
 |---|---|
 | 최신 상태 | 통과 |
 | 원천만 바꾸고 재생성 안 함 | 실패 (`diff -r` 차이 출력) |
-| 생성기가 새 출력 파일을 만듦 | 실패 (`Only in <임시>: ...`) |
-| 새 출력이 `.gitignore` 패턴에 걸림 | 실패. `git status`로 비교하면 놓치는 경우다 |
-| 생성기가 더 이상 만들지 않는 옛 출력 | 실패 (`Only in docs/generated: ...`) |
+| 원천 변경 + 재생성, `git add` 안 함 | 실패 (`M` 줄 출력). `git add docs/generated` 하면 통과 |
+| 생성기가 새 출력 파일을 만듦, 재생성 전 | 실패 (`Only in <임시>: ...`) |
+| 새 출력을 재생성했지만 `git add` 안 함 | 실패 (`??` 줄 출력). 실제 `git commit`도 막힌다. `git add docs/generated` 하고 커밋하면 통과하고, 그 커밋을 새로 clone해 돌려도 통과한다 |
+| 새 출력이 `.gitignore` 패턴에 걸림 | 실패 (`!!` 줄 출력). `git add -f`로 넣으면 통과한다 |
+| 생성기가 더 이상 만들지 않는 옛 출력 | 실패 (`Only in docs/generated: ...`와 지울 명령). 추적 중이면 `git rm -r -- <경로>`, 아니면 `rm -r -- <경로>` 하면 통과한다 |
 | 추적 안 된 손 파일이 `docs/generated/`에 있음 | 실패. 훅이 파일을 지우지 않아 내용이 그대로 남는다 |
 | 생성 명령 실패 | 실패 |
+| `.DS_Store` 같은 OS 파일이 `docs/generated/`에 있음 | 실패 (`.gitignore`에 적어도 같다). 파일을 지우면 통과한다 |
+| 생성기가 빈 하위 폴더를 만듦 | 실패. 그 폴더를 `docs/generated/`에 만들면 로컬은 통과하지만 git이 빈 폴더를 저장하지 않아 새 clone에서는 실패한다. 생성기가 빈 폴더를 만들지 않게 한다 |
 
-훅은 인덱스가 아니라 작업 사본과 비교한다. 재생성만 하고 `git add`를 안 해도 통과하며, 커밋할 때는 pre-commit이 스테이징 안 된 변경을 치워 두고 돌려서 커밋되는 내용이 비교된다.
+훅은 두 가지를 본다. 먼저 임시 폴더에 뽑은 결과와 작업 사본을 `diff -r`로 비교하고, 같으면 `git status`로 `docs/generated/`의 작업 사본이 인덱스와 같은지 본다. 인덱스에 안 들어간 파일이 있으면 로컬 커밋이 통과하고 깨끗한 CI에서만 실패하기 때문이다. 생성물이 `.gitignore`에 걸리면 `doccheck`도 그 파일이 없다고 보므로, 출력 이름을 바꾸거나 `docs/generated/`를 예외(`.gitignore`에 `!docs/generated/**` 한 줄, 실측 통과)로 둔다.
 
 ### 언어별 생성 도구 후보
 
