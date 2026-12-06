@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import picomatch from 'picomatch';
 import Ajv from 'ajv';
+import { listFiles, readDoc } from '../files.js';
 
 const schemaPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../schema/canonical.schema.json');
 let validator;
@@ -62,4 +63,20 @@ export function checkTopicDup(ctx) {
     }
   }
   return out.sort((a, b) => a.file.localeCompare(b.file));
+}
+
+export function checkRecordsLink(ctx) {
+  const { root, config } = ctx;
+  const targets = new Set(ctx.docs.keys());
+  for (const f of listFiles(root, ['AGENTS.md', '**/README.md'], config.ignore)) targets.add(f);
+  const out = [];
+  for (const file of [...targets].sort()) {
+    const body = ctx.docs.get(file)?.body ?? readDoc(root, file).body;
+    if (config.recordsUrl && body.includes(config.recordsUrl)) {
+      out.push(fail('records-link', file, '본문에 records 주소가 있어요'));
+    } else if (/\brecords:/.test(body)) {
+      out.push(fail('records-link', file, '본문에 records: 표기가 있어요'));
+    }
+  }
+  return out;
 }
