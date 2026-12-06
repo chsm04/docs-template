@@ -6,7 +6,6 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HEAD_SHA="$(git -C "$REPO" rev-parse HEAD)" || { echo "e2e: 실패 - 이 레포의 HEAD를 읽을 수 없어요"; exit 1; }
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
 SAMPLE="$TMP/sample"
 STEP="준비"
 trap 'rc=$?; if [ "$rc" -ne 0 ]; then echo "e2e: 실패 - 단계: $STEP"; fi; rm -rf "$TMP"' EXIT
@@ -23,14 +22,17 @@ awk -v repo="$REPO" -v rev="$HEAD_SHA" '
   mode == 1 && /rev:/ { print "    rev: " rev; mode = 0; next }
   { print }
 ' .pre-commit-config.yaml > .pre-commit-config.yaml.new && mv .pre-commit-config.yaml.new .pre-commit-config.yaml
-# pre-commit의 기본값(latest)은 알파 버전을 골라 nodeenv가 죽는 일이 있어 LTS로 고정한다.
-printf 'default_language_version:\n  node: lts\n' | cat - .pre-commit-config.yaml > .pre-commit-config.yaml.new && mv .pre-commit-config.yaml.new .pre-commit-config.yaml
 grep -q "repo: $REPO" .pre-commit-config.yaml || { STEP="설정 치환"; exit 1; }
 
 # 깨끗한 견본은 통과해야 한다.
 STEP="깨끗한 견본에서 pre-commit 실행"
 git add -A
-pre-commit run --all-files || exit 1
+out="$(pre-commit run --all-files 2>&1)" && rc=0 || rc=$?
+echo "$out"
+[ "$rc" -eq 0 ] || exit 1
+# 통과한 훅의 출력도 보여야 한다(조용히 건너뜀 방지).
+STEP="건너뜀 줄이 보이는지"
+grep -q '건너뜀 \[sources\]: records_path 없음' <<<"$out" || exit 1
 
 # 깨진 상대 링크는 lychee가 잡아야 한다.
 STEP="lychee가 깨진 링크를 잡는지"
@@ -41,8 +43,8 @@ git add -A
 out="$(pre-commit run lychee --all-files 2>&1)" && rc=0 || rc=$?
 echo "$out"
 [ "$rc" -eq 1 ] || exit 1
-echo "$out" | grep -q '없음.md\|%EC%97%86%EC%9D%8C.md' || exit 1
-echo "$out" | grep -q 'hook id: lychee' || exit 1
+grep -q '없음.md\|%EC%97%86%EC%9D%8C.md' <<<"$out" || exit 1
+grep -q 'hook id: lychee' <<<"$out" || exit 1
 cp "$TMP/roadmap.bak" docs/roadmap.md
 
 # 공백 없는 제목은 markdownlint-cli2가 잡아야 한다.
@@ -52,8 +54,8 @@ git add -A
 out="$(pre-commit run markdownlint-cli2 --all-files 2>&1)" && rc=0 || rc=$?
 echo "$out"
 [ "$rc" -eq 1 ] || exit 1
-echo "$out" | grep -q 'MD018' || exit 1
-echo "$out" | grep -q 'hook id: markdownlint-cli2' || exit 1
+grep -q 'MD018' <<<"$out" || exit 1
+grep -q 'hook id: markdownlint-cli2' <<<"$out" || exit 1
 
 STEP="끝"
 echo "e2e: 통과"

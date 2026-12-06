@@ -4,3 +4,4 @@
   language: node
   pass_filenames: false
   always_run: true
+  verbose: true

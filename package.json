@@ -6,6 +6,10 @@
   "bin": {
     "doccheck": "tools/doccheck/src/cli.js"
   },
+  "files": [
+    "tools/doccheck/src",
+    "tools/doccheck/schema"
+  ],
   "engines": {
     "node": ">=20"
   },

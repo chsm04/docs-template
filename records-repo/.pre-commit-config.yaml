@@ -1,3 +1,6 @@
+default_language_version:
+  node: lts
+
 repos:
   - repo: https://github.com/chsm04/docs-template
     rev: v0.1.0
