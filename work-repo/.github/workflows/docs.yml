@@ -1,0 +1,21 @@
+name: docs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - run: pip install pre-commit
+      - name: 비공개 템플릿 레포 읽기 권한
+        env:
+          TOKEN: ${{ secrets.DOCS_TEMPLATE_TOKEN }}
+        run: git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
+      - run: pre-commit run --all-files

@@ -1,0 +1,5 @@
+mode: work
+# records 레포를 함께 검사하려면 아래를 채운다.
+# records_path: ../records
+# records_project: myproject
+# records_url: https://github.com/example/records
