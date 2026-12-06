@@ -201,7 +201,7 @@ if [ -n "$pending" ]; then
   echo "$pending" >&2
   echo "docs/generated/에 커밋에 안 들어가는 변경이 있어요. 'git add docs/generated'를 해요." >&2
   if printf '%s\n' "$pending" | grep -q '^!!'; then
-    echo "'!!' 줄은 .gitignore에 걸린 파일이에요. 출력 이름을 바꾸거나 .gitignore에서 'docs/generated/'를 예외로 둬요." >&2
+    echo "'!!' 줄은 .gitignore에 걸린 파일이에요. 출력 이름을 바꾸거나 .gitignore 맨 끝에 '!docs/generated/**' 한 줄을 둬요." >&2
   fi
   exit 1
 fi
@@ -221,7 +221,7 @@ CI에서는 `pre-commit run` 앞에 프로젝트가 생성 도구 설치 단계(
 | 생성기가 새 출력 파일을 만듦, 재생성 전 | 실패 (`Only in <임시>: ...`) |
 | 새 출력을 재생성했지만 `git add` 안 함 | 실패 (`??` 줄 출력). 실제 `git commit`도 막힌다. `git add docs/generated` 하고 커밋하면 통과하고, 그 커밋을 새로 clone해 돌려도 통과한다 |
 | 새 출력이 `.gitignore` 패턴에 걸림 | 실패 (`!!` 줄 출력). `git add -f`로 넣으면 통과한다 |
-| 생성기가 더 이상 만들지 않는 옛 출력 | 실패 (`Only in docs/generated: ...`와 지울 명령). 추적 중이면 `git rm -r -- <경로>`, 아니면 `rm -r -- <경로>` 하면 통과한다 |
+| 생성기가 더 이상 만들지 않는 옛 출력 | 실패 (`Only in docs/generated: ...`와 지울 명령). 안내에 나온 명령(추적 중이면 `git rm -r -- "<경로>"`, 옛 출력이면 `rm -r -- "<경로>"`)을 하면 통과한다 |
 | 추적 안 된 손 파일이 `docs/generated/`에 있음 | 실패. 훅이 파일을 지우지 않아 내용이 그대로 남는다 |
 | 생성 명령 실패 | 실패 |
 | `.DS_Store` 같은 OS 파일이 `docs/generated/`에 있음 | 실패 (`.gitignore`에 적어도 같다). 파일을 지우면 통과한다 |
