@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["topic"],
+  "additionalProperties": false,
+  "properties": {
+    "topic": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]*/(decisions|incidents|analysis)/[a-z0-9][^/]*$"
+      }
+    }
+  }
+}

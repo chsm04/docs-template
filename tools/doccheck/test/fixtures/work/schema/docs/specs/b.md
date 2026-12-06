@@ -1,0 +1,4 @@
+---
+topic: b
+kind: spec
+---

@@ -1,0 +1,24 @@
+{
+  "name": "docs-template",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "doccheck": "tools/doccheck/src/cli.js"
+  },
+  "files": [
+    "tools/doccheck/src",
+    "tools/doccheck/schema"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "picomatch": "^4.0.7",
+    "yaml": "^2.9.1"
+  }
+}

@@ -1,0 +1,29 @@
+name: docs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - run: pip install pre-commit
+      - name: 비공개 템플릿 레포 읽기 권한
+        env:
+          TOKEN: ${{ secrets.DOCS_TEMPLATE_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "비밀값 DOCS_TEMPLATE_TOKEN이 비어 있어요. 레포 설정의 Secrets에 이 템플릿 레포를 읽을 수 있는 토큰을 넣어요." >&2
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${TOKEN}@github.com/chsm04/docs-template".insteadOf "https://github.com/chsm04/docs-template"
+      - run: pre-commit run --all-files
