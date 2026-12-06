@@ -23,6 +23,8 @@ awk -v repo="$REPO" -v rev="$HEAD_SHA" '
   mode == 1 && /rev:/ { print "    rev: " rev; mode = 0; next }
   { print }
 ' .pre-commit-config.yaml > .pre-commit-config.yaml.new && mv .pre-commit-config.yaml.new .pre-commit-config.yaml
+# 로컬에 설치된 node를 그대로 쓴다(pre-commit이 node를 따로 내려받다 실패하는 환경을 피한다).
+printf 'default_language_version:\n  node: system\n' | cat - .pre-commit-config.yaml > .pre-commit-config.yaml.new && mv .pre-commit-config.yaml.new .pre-commit-config.yaml
 grep -q "repo: $REPO" .pre-commit-config.yaml || { STEP="설정 치환"; exit 1; }
 
 # 깨끗한 견본은 통과해야 한다.
