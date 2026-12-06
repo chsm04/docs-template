@@ -1,0 +1,9 @@
+repos:
+  - repo: https://github.com/chsm04/docs-template
+    rev: v0.1.0
+    hooks:
+      - id: doccheck
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.24.1
+    hooks:
+      - id: markdownlint-cli2
