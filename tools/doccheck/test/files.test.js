@@ -49,6 +49,7 @@ test('readDoc: YAML 오류는 parseError 문자열', () => {
   assert.equal(d.hasFrontmatter, true);
   assert.equal(d.data, null);
   assert.equal(typeof d.parseError, 'string');
+  assert.ok(!d.parseError.includes('\n'));
 });
 
 test('readDoc: 앞머리 없음', () => {
