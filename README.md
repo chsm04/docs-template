@@ -178,16 +178,16 @@ if ! bash scripts/gen-docs.sh "$tmp"; then
 fi
 
 # 차이, 새 파일(.gitignore 대상 포함), 사라진 파일을 모두 잡는다.
-if ! diffout=$(diff -r "$tmp" docs/generated 2>&1); then
+if ! diffout=$(LC_ALL=C diff -r "$tmp" docs/generated 2>&1); then
   echo "$diffout" >&2
   echo "docs/generated/가 원천과 맞지 않아요. 'npm run docs:gen'으로 다시 뽑고 'git add docs/generated'를 해요." >&2
   # 'Only in docs/generated' 줄의 파일은 생성기가 더 이상 만들지 않는 옛 출력이다.
   printf '%s\n' "$diffout" | sed -n 's#^Only in \(docs/generated[^:]*\): \(.*\)$#\1/\2#p' |
     while IFS= read -r old; do
       if git ls-files --error-unmatch -- "$old" >/dev/null 2>&1; then
-        echo "생성기가 만들지 않는 파일이에요. 'git rm -r -- $old'를 해요." >&2
+        echo "생성기가 만들지 않는 파일이에요. 'git rm -r -- \"$old\"'를 해요." >&2
       else
-        echo "생성기가 만들지 않는 파일이에요. 'rm -r -- $old'를 해요." >&2
+        echo "생성기가 만들지 않는 파일이에요. 손으로 쓴 파일이면 docs/generated/ 밖으로 옮기고, 옛 출력이면 'rm -r -- \"$old\"'를 해요." >&2
       fi
     done
   exit 1
@@ -209,7 +209,7 @@ fi
 
 CI에서는 `pre-commit run` 앞에 프로젝트가 생성 도구 설치 단계(예: `npm ci`)를 넣는다. 훅은 `language: system`이라 프로젝트 의존성을 설치하지 않고, 제공하는 CI도 설치하지 않는다. CI에서는 실측하지 않았다.
 
-실측 환경은 macOS, node 22, pre-commit 4.5.1, dependency-cruiser 17.4.3이고 입력은 JS 모듈 5개다. 재현성은 두 가지로 쟀다. 같은 입력으로 `npm run docs:gen`을 3번 돌린 sha256이 같았고, 다른 경로에 clone해서 뽑은 sha256도 같았다. 시간은 생성 단독(`npm run docs:gen`)이 0.5~0.7초, 훅 전체(`pre-commit run --all-files`, 훅 하나)가 0.6~0.7초였다.
+실측 환경은 macOS, node 22, pre-commit 4.5.1, dependency-cruiser 17.4.3이고 입력은 JS 모듈 5개다. 재현성은 두 가지로 쟀다. 같은 입력으로 `npm run docs:gen`을 3번 돌린 sha256이 같았고, 다른 경로에 clone해서 뽑은 sha256도 같았다. 시간은 5번씩 쟀을 때 생성 단독(`npm run docs:gen`)이 0.6~1.0초, 훅 전체(`pre-commit run --all-files`, 훅 하나, `git status` 대조 포함)가 0.9~1.5초였다.
 
 확인한 동작은 다음과 같다. 위 스크립트를 그대로 옮겨 `pre-commit run --all-files`, 실제 `git commit`, 새 clone으로 돌렸다.
 
@@ -217,7 +217,7 @@ CI에서는 `pre-commit run` 앞에 프로젝트가 생성 도구 설치 단계(
 |---|---|
 | 최신 상태 | 통과 |
 | 원천만 바꾸고 재생성 안 함 | 실패 (`diff -r` 차이 출력) |
-| 원천 변경 + 재생성, `git add` 안 함 | 실패 (`M` 줄 출력). `git add docs/generated` 하면 통과 |
+| 원천 변경 + 재생성, `git add` 안 함 | 실패 (`pre-commit run --all-files`는 `M` 줄, 실제 `git commit`은 `diff -r` 차이 출력). `git add docs/generated` 하면 통과 |
 | 생성기가 새 출력 파일을 만듦, 재생성 전 | 실패 (`Only in <임시>: ...`) |
 | 새 출력을 재생성했지만 `git add` 안 함 | 실패 (`??` 줄 출력). 실제 `git commit`도 막힌다. `git add docs/generated` 하고 커밋하면 통과하고, 그 커밋을 새로 clone해 돌려도 통과한다 |
 | 새 출력이 `.gitignore` 패턴에 걸림 | 실패 (`!!` 줄 출력). `git add -f`로 넣으면 통과한다 |
@@ -227,7 +227,7 @@ CI에서는 `pre-commit run` 앞에 프로젝트가 생성 도구 설치 단계(
 | `.DS_Store` 같은 OS 파일이 `docs/generated/`에 있음 | 실패 (`.gitignore`에 적어도 같다). 파일을 지우면 통과한다 |
 | 생성기가 빈 하위 폴더를 만듦 | 실패. 그 폴더를 `docs/generated/`에 만들면 로컬은 통과하지만 git이 빈 폴더를 저장하지 않아 새 clone에서는 실패한다. 생성기가 빈 폴더를 만들지 않게 한다 |
 
-훅은 두 가지를 본다. 먼저 임시 폴더에 뽑은 결과와 작업 사본을 `diff -r`로 비교하고, 같으면 `git status`로 `docs/generated/`의 작업 사본이 인덱스와 같은지 본다. 인덱스에 안 들어간 파일이 있으면 로컬 커밋이 통과하고 깨끗한 CI에서만 실패하기 때문이다. 생성물이 `.gitignore`에 걸리면 `doccheck`도 그 파일이 없다고 보므로, 출력 이름을 바꾸거나 `docs/generated/`를 예외(`.gitignore`에 `!docs/generated/**` 한 줄, 실측 통과)로 둔다.
+훅은 두 가지를 본다. 먼저 임시 폴더에 뽑은 결과와 작업 사본을 `diff -r`로 비교하고, 같으면 `git status`로 `docs/generated/`의 작업 사본이 인덱스와 같은지 본다. 인덱스에 안 들어간 파일이 있으면 로컬 커밋이 통과하고 깨끗한 CI에서만 실패하기 때문이다. 생성물이 `.gitignore`에 걸리면 `doccheck`도 그 파일이 없다고 보므로, 출력 이름을 바꾸거나 `docs/generated/`를 예외(`.gitignore` 맨 끝에 `!docs/generated/**` 한 줄, 실측 통과)로 둔다.
 
 ### 언어별 생성 도구 후보
 
