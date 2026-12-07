@@ -45,17 +45,28 @@ for h in lychee markdownlint-cli2; do
   echo "$out"
   [ "$rc" -eq 0 ] || exit 1
 done
-STEP="lychee·markdownlint가 구성요소 README는 검사하는지"
+STEP="lychee·markdownlint가 루트 AGENTS.md·README.md와 구성요소 README를 검사하는지"
+cp AGENTS.md "$TMP/AGENTS.bak"
+cp README.md "$TMP/README.bak"
+printf '\n#제목\n\n[x](./없음-agents.md)\n' >> AGENTS.md
+printf '\n#제목\n\n[x](./없음-readme.md)\n' >> README.md
 mkdir -p svc
-cp src/test/sample.md svc/README.md
+printf '#제목\n\n[x](./없음-svc.md)\n' > svc/README.md
 git add -A
 for h in lychee markdownlint-cli2; do
   out="$(pre-commit run "$h" --all-files 2>&1)" && rc=0 || rc=$?
   echo "$out"
   [ "$rc" -eq 1 ] || exit 1
-  grep -q 'svc/README.md' <<<"$out" || exit 1
+  # 위반 보고 줄만 센다: lychee는 '[<경로>]:', markdownlint-cli2는 '<경로>:<줄>:'로 시작한다.
+  # 줄 첫머리에 맞춰 svc/README.md가 루트 README.md로 세지지 않게 한다.
+  for f in AGENTS.md README.md svc/README.md; do
+    if [ "$h" = lychee ]; then pat="^\\[$f\\]:"; else pat="^$f:[0-9]+:"; fi
+    grep -Eq "$pat" <<<"$out" || { echo "e2e: $h 출력에 $f 위반 보고가 없어요"; exit 1; }
+  done
   ! grep -q 'src/test/' <<<"$out" || exit 1
 done
+cp "$TMP/AGENTS.bak" AGENTS.md
+cp "$TMP/README.bak" README.md
 rm -rf src svc
 git add -A
 
