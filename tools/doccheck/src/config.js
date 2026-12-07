@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parse } from './deps.js';
+import { parse } from 'yaml';
 
 export class ConfigError extends Error {
   constructor(message) {

@@ -43,11 +43,9 @@ cp -R path/to/docs-template/work-repo/. .
 pre-commit install
 ```
 
-주의: `cp -R`은 대상에 이미 있는 `README.md`, `AGENTS.md`, `.github/workflows/docs.yml`, `scripts/doccheck/`를 덮어쓴다. 기존 프로젝트라면 먼저 백업하거나 파일을 하나씩 골라 복사한다. `doccheck` 사본만 넣거나 바꿀 때는 아래 "버전 올리는 법"의 `install-doccheck.sh`를 쓴다.
+주의: `cp -R`은 대상에 이미 있는 `README.md`, `AGENTS.md`, `.github/workflows/docs.yml`을 덮어쓴다. 기존 프로젝트라면 먼저 백업하거나 파일을 하나씩 골라 복사한다.
 
-`doccheck` 코드는 복사할 때 `scripts/doccheck/`로 같이 들어간다. `.pre-commit-config.yaml`은 이 사본을 `repo: local` 훅으로 돌리므로 이 템플릿 레포를 원격으로 받지 않고, CI에 토큰이나 비밀값이 필요 없다. 사본의 버전은 `scripts/doccheck/package.json`의 `version`이다. 사본은 고치지 않는다. 고칠 것이 있으면 이 템플릿을 고치고 아래 "버전 올리는 법"대로 다시 복사한다.
-
-훅이 처음 돌 때 pre-commit이 node(LTS)와 `doccheck` 의존성(`ajv`, `picomatch`, `yaml`, `.pre-commit-config.yaml`의 `additional_dependencies`에 정확한 버전으로 고정)을 받아 훅 환경에 설치한다. nodejs.org와 npm 레지스트리에 닿아야 한다. 의존성의 하위 의존성은 고정하지 않는다. `doccheck`는 이 훅 환경의 의존성을 쓰고, 적용 레포의 `node_modules`는 쓰지 않는다.
+`doccheck` 훅은 `.pre-commit-config.yaml`이 이 레포를 태그(`rev`)로 고정해 원격으로 받는다. 이 레포는 공개 레포라 로컬과 CI 모두 토큰이나 비밀값이 필요 없다.
 
 records 레포에 적용한다.
 
@@ -57,8 +55,6 @@ cp -R path/to/docs-template/records-repo/. .
 if [ -e myproject ]; then echo "myproject가 이미 있어요"; else mv _project myproject; fi
 pre-commit install
 ```
-
-프로젝트 이름으로 `scripts`는 쓰지 않는다. `scripts/`는 `doccheck` 사본 자리라 이미 있고, 그 이름이면 `_project`가 `scripts/` 안으로 들어가 검사에서 빠진다.
 
 작업 레포에서 records 검사까지 로컬에서 돌리려면 `DOCCHECK_RECORDS_PATH`에 records 레포 경로를 준다. `doccheck.yaml`의 `records_path`와 같고, 환경 변수가 먼저다.
 
@@ -273,39 +269,22 @@ LLM이 만든 개요(DeepWiki, Code Wiki 같은 것)는 정본으로 커밋하�
 
 ## 버전 올리는 법
 
-lychee와 markdownlint-cli2는 `.pre-commit-config.yaml`에 태그로 고정한다. `pre-commit autoupdate`로 올린다. `doccheck`는 `repo: local` 훅이라 `autoupdate`가 건드리지 않는다.
+`.pre-commit-config.yaml`은 훅 버전을 태그로 고정한다. 한 번에 올린다.
 
 ```bash
 pre-commit autoupdate
 pre-commit run --all-files
 ```
 
-`doccheck`는 템플릿의 `scripts/install-doccheck.sh`로 넣거나 올린다. 작업 레포는 `work`, records 레포는 `records`를 준다(두 사본은 같다).
+### v0.2.0 적용 레포 갱신
 
-```bash
-bash path/to/docs-template/scripts/install-doccheck.sh work .
-git diff -- scripts/doccheck   # 바뀐 내용 확인
-```
+`doccheck`는 그대로 `rev: v0.2.0`이다. 템플릿 틀에서 바뀐 것만 옮긴다.
 
-스크립트는 다음을 한다.
+1. 작업 레포의 `.github/workflows/docs.yml`에서 "비공개 템플릿 레포 읽기 권한" 단계를 지운다. 템플릿의 `work-repo/.github/workflows/docs.yml`과 같아진다.
+2. 작업 레포의 `.pre-commit-config.yaml`에서 lychee와 markdownlint-cli2 훅에 템플릿의 `files` 줄을 넣는다.
+3. `pre-commit run --all-files`로 확인한다.
 
-- `scripts/`가 없으면 만든다.
-- 기존 `scripts/doccheck/`에 커밋 안 된 변경(추적 안 된 파일, 무시된 파일 포함)이 있으면 아무것도 바꾸지 않고 종료 1로 멈춘다. 커밋된 사본만 바꾸므로 바꾼 뒤에도 `git restore -- scripts/doccheck`로 되돌릴 수 있다. 사본을 직접 고친 흔적이 `git diff`에 보이면 그 변경은 템플릿으로 옮긴다.
-- 새 사본을 옆 임시 폴더에 다 만든 뒤 바꿔 끼우고, 이전·새 버전을 출력한다.
-- `.pre-commit-config.yaml`은 고치지 않는다. docs-template 원격 항목이 남았거나 `doccheck` 훅의 `additional_dependencies`가 템플릿과 다르면 "확인할 것"으로 알려 준다. 그대로 고친다.
-
-끝으로 `pre-commit run --all-files`로 확인하고 한 PR에 담는다.
-
-### v0.2.0에서 옮기기
-
-v0.2.0은 `doccheck`를 이 레포에서 원격으로 받았다. v0.3.0으로 옮기려면 적용 레포에서 다음을 한 PR에 담는다.
-
-1. `install-doccheck.sh`로 `scripts/doccheck/`를 넣는다. v0.2.0 견본에는 `scripts/`가 없고, 스크립트가 만든다.
-2. `.pre-commit-config.yaml`에서 `repo: https://github.com/chsm04/docs-template` 항목을 지우고, 템플릿의 `repo: local` `doccheck` 항목을 그 자리에 넣는다. 작업 레포는 lychee·markdownlint-cli2의 `files` 줄도 템플릿대로 넣는다.
-3. 작업 레포는 `.github/workflows/docs.yml`에서 "비공개 템플릿 레포 읽기 권한" 단계를 지운다. 템플릿의 `work-repo/.github/workflows/docs.yml`과 같아진다.
-4. `pre-commit run --all-files`로 확인한다.
-
-비밀값과 토큰은 순서대로 정리한다. 새 워크플로가 머지되고 `main`의 CI가 통과한 뒤 그 레포의 CI 비밀값 `DOCS_TEMPLATE_TOKEN`을 지운다. 토큰 자체는 그 토큰을 쓰던 모든 레포가 옮겨진 뒤 폐기한다. 비밀값을 등록한 적이 없으면 이 단계는 없다.
+CI 비밀값 `DOCS_TEMPLATE_TOKEN`을 등록했다면, 1번이 머지되고 `main`의 CI가 통과한 뒤 지운다. 토큰은 그것을 쓰던 모든 레포가 옮겨진 뒤 폐기한다.
 
 ## 이 레포의 시험
 
@@ -313,7 +292,3 @@ v0.2.0은 `doccheck`를 이 레포에서 원격으로 받았다. v0.3.0으로 �
 npm test
 bash scripts/e2e-precommit.sh
 ```
-
-`doccheck`의 원본은 `tools/doccheck/`다. 원본을 고치면 `npm run vendor`로 `work-repo/scripts/doccheck/`와 `records-repo/scripts/doccheck/`를 다시 쓴다. 사본이 원본과 다르거나, 훅의 `additional_dependencies`가 `package.json`·잠금 파일의 버전과 다르면 `npm test`가 실패한다. 사본의 `version`은 루트 `package.json`의 `version`을 따른다.
-
-`scripts/e2e-precommit.sh`는 `work-repo/.`과 `records-repo/.`을 새 git 레포에 그대로 복사해 실제 pre-commit 훅을 돌리고, `scripts/`가 없는 레포에 `install-doccheck.sh`를 돌린다. GitHub 자격(`GH_TOKEN`, `GITHUB_TOKEN`, git 자격 도우미)을 끈 채 돈다.

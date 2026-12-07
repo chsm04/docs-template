@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Ajv } from '../deps.js';
+import Ajv from 'ajv';
 
 const schemaPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../schema/record.schema.json');
 let validate;

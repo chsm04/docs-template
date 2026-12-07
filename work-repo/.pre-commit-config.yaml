@@ -2,17 +2,10 @@ default_language_version:
   node: lts
 
 repos:
-  # doccheck는 scripts/doccheck/에 복사해 둔 사본을 돌린다. 의존성은 정확한 버전으로 고정한다.
-  - repo: local
+  - repo: https://github.com/chsm04/docs-template
+    rev: v0.2.0
     hooks:
       - id: doccheck
-        name: doccheck
-        entry: node scripts/doccheck/src/cli.js
-        language: node
-        additional_dependencies: [ajv@8.20.0, picomatch@4.0.7, yaml@2.9.1]
-        pass_filenames: false
-        always_run: true
-        verbose: true
   # lychee와 markdownlint-cli2는 문서 자리(AGENTS.md, 모든 README.md, docs/ 아래)만 검사한다.
   # 코드 안의 시험용 문서·문자열은 검사하지 않는다. 더 뺄 곳은 각 훅에 exclude로 적는다.
   - repo: https://github.com/lycheeverse/lychee

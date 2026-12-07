@@ -1,0 +1,7 @@
+- id: doccheck
+  name: doccheck
+  entry: doccheck
+  language: node
+  pass_filenames: false
+  always_run: true
+  verbose: true

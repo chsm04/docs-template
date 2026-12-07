@@ -14,7 +14,6 @@
 | 원본 포크의 고정 버전과 패치 이유 | `docs/upstream/*.md` |
 | 코드에서 뽑은 문서(있으면) | `docs/generated/` |
 | 구성요소별 빌드·시험·배포 명령 | `<구성요소>/README.md` |
-| 문서 검사 도구 사본과 버전 | `scripts/doccheck/`, `scripts/doccheck/package.json` |
 
 ## 검증 명령
 
