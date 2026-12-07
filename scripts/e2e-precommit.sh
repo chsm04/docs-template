@@ -66,6 +66,30 @@ echo "$out"
 [ "$rc" -eq 0 ] || exit 1
 rm -rf node_modules .gitignore
 
+# lychee와 markdownlint-cli2는 문서 자리만 검사한다. 코드 안 시험용 문서·문자열은 건너뛴다.
+STEP="lychee·markdownlint가 문서 자리 밖을 건너뛰는지"
+mkdir -p src/test
+printf '#제목\n\n[x](./없음.md)\n' > src/test/sample.md
+printf 'const s = "file:///없음/a.txt";\n' > src/test/a.test.js
+git add -A
+for h in lychee markdownlint-cli2; do
+  out="$(pre-commit run "$h" --all-files 2>&1)" && rc=0 || rc=$?
+  echo "$out"
+  [ "$rc" -eq 0 ] || exit 1
+done
+STEP="lychee·markdownlint가 구성요소 README는 검사하는지"
+mkdir -p svc
+cp src/test/sample.md svc/README.md
+git add -A
+for h in lychee markdownlint-cli2; do
+  out="$(pre-commit run "$h" --all-files 2>&1)" && rc=0 || rc=$?
+  echo "$out"
+  [ "$rc" -eq 1 ] || exit 1
+  grep -q 'svc/README.md' <<<"$out" || exit 1
+  ! grep -q 'src/test/' <<<"$out" || exit 1
+done
+rm -rf src svc
+
 # 깨진 상대 링크는 lychee가 잡아야 한다.
 STEP="lychee가 깨진 링크를 잡는지"
 cp docs/roadmap.md "$TMP/roadmap.bak"
@@ -156,6 +180,31 @@ echo "$out"
 grep -q '실패 \[generated\] docs/generated/_hand.txt' <<<"$out" || exit 1
 ! grep -E '^실패 \[(allow|schema|date-name|topic-dup|records-link)\]' <<<"$out" || exit 1
 cp "$TMP/doccheck.bak" doccheck.yaml
+
+# install-doccheck.sh: scripts/가 없는 레포에 첫 설치, 커밋 안 된 변경이 있으면 멈춤, 커밋된 사본은 교체.
+new_sample work-repo
+rm -rf scripts
+git add -A
+git commit -qm init
+STEP="install-doccheck: scripts/가 없는 레포에 첫 설치"
+bash "$REPO/scripts/install-doccheck.sh" work .
+diff -r "$REPO/work-repo/scripts/doccheck" scripts/doccheck
+git add -A
+git commit -qm doccheck
+STEP="install-doccheck: 커밋 안 된 변경이 있으면 멈추는지"
+printf '// 손댐\n' >> scripts/doccheck/src/run.js
+cp scripts/doccheck/src/run.js "$TMP/run.js.mod"
+bash "$REPO/scripts/install-doccheck.sh" work . && rc=0 || rc=$?
+[ "$rc" -eq 1 ] || exit 1
+cmp scripts/doccheck/src/run.js "$TMP/run.js.mod"
+STEP="install-doccheck: 커밋된 사본은 바꾸고 git으로 되돌릴 수 있는지"
+git commit -qam modified
+bash "$REPO/scripts/install-doccheck.sh" work .
+diff -r "$REPO/work-repo/scripts/doccheck" scripts/doccheck
+! git diff --quiet -- scripts/doccheck || exit 1
+git restore -- scripts/doccheck
+cmp scripts/doccheck/src/run.js "$TMP/run.js.mod"
+[ -z "$(find scripts -maxdepth 1 -name '.doccheck-*')" ] || exit 1
 
 # records 견본: 복사한 그대로 통과하고, 틀린 기록은 record-schema가 잡아야 한다.
 new_sample records-repo

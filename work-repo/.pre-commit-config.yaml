@@ -13,12 +13,16 @@ repos:
         pass_filenames: false
         always_run: true
         verbose: true
+  # lychee와 markdownlint-cli2는 문서 자리(AGENTS.md, 모든 README.md, docs/ 아래)만 검사한다.
+  # 코드 안의 시험용 문서·문자열은 검사하지 않는다. 더 뺄 곳은 각 훅에 exclude로 적는다.
   - repo: https://github.com/lycheeverse/lychee
     rev: lychee-v0.24.2
     hooks:
       - id: lychee
         args: ["--no-progress", "--offline"]
+        files: '^(AGENTS\.md|(.+/)?README\.md|docs/.+)$'
   - repo: https://github.com/DavidAnson/markdownlint-cli2
     rev: v0.24.1
     hooks:
       - id: markdownlint-cli2
+        files: '^(AGENTS\.md|(.+/)?README\.md|docs/.+)$'

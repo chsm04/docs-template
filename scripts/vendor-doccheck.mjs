@@ -63,13 +63,75 @@ export function diff(target) {
   return out;
 }
 
-function write(target) {
-  const dir = path.join(REPO, target);
-  fs.rmSync(dir, { recursive: true, force: true });
-  for (const [f, buf] of expected()) {
-    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
-    fs.writeFileSync(path.join(dir, f), buf);
+// 필수 파일. 원본이 이 중 하나라도 없으면 아무것도 쓰지 않는다.
+const REQUIRED = ['src/cli.js', 'src/deps.js', 'schema/canonical.schema.json', 'schema/record.schema.json', 'package.json'];
+
+// 원본을 모두 읽고 검증한다. 실패하면 던진다.
+function validated() {
+  let files;
+  try {
+    files = expected();
+  } catch (e) {
+    throw new Error(`원본(tools/doccheck)을 읽을 수 없어요: ${e.message}`);
   }
+  for (const f of REQUIRED) if (!files.has(f)) throw new Error(`원본에 ${f}가 없어요`);
+  for (const [f, buf] of files) {
+    if (!f.endsWith('.json')) continue;
+    try {
+      JSON.parse(buf.toString('utf8'));
+    } catch (e) {
+      throw new Error(`${f}가 JSON이 아니에요: ${e.message}`);
+    }
+  }
+  const { version } = JSON.parse(files.get('package.json').toString('utf8'));
+  if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw new Error(`루트 package.json의 version이 x.y.z가 아니에요: ${version}`);
+  return files;
+}
+
+// 원본을 검증하고, 임시 폴더에 두 사본을 모두 만든 뒤 바꿔 끼운다.
+// 바꿔 끼우다 실패하면 이미 바꾼 사본을 되돌린다.
+function writeAll() {
+  const files = validated();
+  const staged = [];
+  const dropTemps = () => {
+    for (const s of staged) if (s.tmp) fs.rmSync(s.tmp, { recursive: true, force: true });
+  };
+  try {
+    for (const t of TARGETS) {
+      const dir = path.join(REPO, t);
+      fs.mkdirSync(path.dirname(dir), { recursive: true });
+      const s = { dir, tmp: fs.mkdtempSync(path.join(path.dirname(dir), '.doccheck-new-')), old: null, placed: false };
+      staged.push(s);
+      for (const [f, buf] of files) {
+        fs.mkdirSync(path.dirname(path.join(s.tmp, f)), { recursive: true });
+        fs.writeFileSync(path.join(s.tmp, f), buf);
+      }
+    }
+  } catch (e) {
+    dropTemps();
+    throw e;
+  }
+  const moved = [];
+  try {
+    for (const s of staged) {
+      if (fs.existsSync(s.dir)) {
+        s.old = `${s.tmp.replace('.doccheck-new-', '.doccheck-old-')}`;
+        fs.renameSync(s.dir, s.old);
+      }
+      moved.push(s);
+      fs.renameSync(s.tmp, s.dir);
+      s.tmp = null;
+      s.placed = true;
+    }
+  } catch (e) {
+    for (const s of moved.reverse()) {
+      if (s.placed) fs.rmSync(s.dir, { recursive: true, force: true });
+      if (s.old) fs.renameSync(s.old, s.dir);
+    }
+    dropTemps();
+    throw new Error(`사본을 바꾸다 실패해서 기존 사본으로 되돌렸어요: ${e.message}`);
+  }
+  for (const s of staged) if (s.old) fs.rmSync(s.old, { recursive: true, force: true });
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -81,6 +143,11 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
       process.exitCode = 1;
     }
   } else {
-    for (const t of TARGETS) write(t);
+    try {
+      writeAll();
+    } catch (e) {
+      console.error(`vendor: 실패: ${e.message}`);
+      process.exitCode = 1;
+    }
   }
 }
