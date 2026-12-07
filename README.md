@@ -45,14 +45,22 @@ pre-commit install
 
 주의: `cp -R`은 대상에 이미 있는 `README.md`, `AGENTS.md`, `.github/workflows/docs.yml`을 덮어쓴다. 기존 프로젝트라면 먼저 백업하거나 파일을 하나씩 골라 복사한다.
 
-비공개 레포라서 CI에는 읽기 토큰이 필요하다. 이 레포를 읽을 수 있는 읽기 전용 토큰을 만들어 CI 비밀값 `DOCS_TEMPLATE_TOKEN`에 넣는다. 복사한 `.github/workflows/`가 이 값을 쓴다.
+`doccheck` 훅은 `.pre-commit-config.yaml`이 이 레포를 태그(`rev`)로 고정해 원격으로 받는다. 이 레포는 공개 레포라 로컬과 CI 모두 토큰이나 비밀값이 필요 없다.
 
-records 레포에 적용한다.
+records 레포에 적용한다. `T`와 `name`(프로젝트 이름)을 채워 레포 루트에서 통째로 붙여 넣는다. 프로젝트 이름 폴더, `_project`, 템플릿이 넣을 파일 중 하나라도 이미 있으면 아무것도 바꾸지 않고 종료 1로 멈추고, 복사·이름 바꾸기·`pre-commit install`도 하지 않는다.
 
 ```bash
-cp -R path/to/docs-template/records-repo/. .
-mv _project myproject   # 프로젝트 이름으로 바꾼다
-pre-commit install
+T=path/to/docs-template/records-repo
+name=myproject
+(
+  set -eu
+  for f in "$name" _project $(cd "$T" && find . -type f ! -path './_project/*'); do
+    if [ -e "$f" ]; then echo "이미 있어요: $f. 아무것도 바꾸지 않았어요" >&2; exit 1; fi
+  done
+  cp -R "$T/." .
+  mv _project "$name"
+  pre-commit install
+)
 ```
 
 작업 레포에서 records 검사까지 로컬에서 돌리려면 `DOCCHECK_RECORDS_PATH`에 records 레포 경로를 준다. `doccheck.yaml`의 `records_path`와 같고, 환경 변수가 먼저다.
@@ -103,6 +111,18 @@ doccheck가 아닌 훅:
 |---|---|
 | lychee | 깨진 링크와 경로 (`--offline`). 생성물의 링크도 검사한다. 깨지면 손으로 고치지 않고 생성기 설정으로 고친다 |
 | markdownlint-cli2 | 마크다운 형식 위반. `docs/generated/**`는 제외한다 |
+
+작업 레포에서 두 훅은 같은 `files` 정규식 `'^(AGENTS\.md|(.+/)?README\.md|docs/.+)$'`에 맞는 파일만 받는다. 루트 `AGENTS.md`, 어느 깊이든 `README.md`, `docs/` 아래다. 훅의 기본 범위는 lychee가 모든 텍스트 파일, markdownlint-cli2가 모든 마크다운 파일이라 코드 안 시험용 문서·문자열까지 잡았다. 훅의 `files`는 [pre-commit 설정](https://pre-commit.com/#config-files)에서 기본 범위를 덮어쓰는 키이고, [`types`와 함께 걸러진다](https://pre-commit.com/#filtering-files-with-types).
+
+두 훅은 pre-commit이 넘기는 git 추적 파일만 본다. 경로 패턴은 `doccheck`가 보는 자리(`scan` 기본값 `docs/**`, `records-link`가 보는 `AGENTS.md`와 `**/README.md`)를 따랐지만, 빼는 규칙은 도구마다 다르다.
+
+| 도구 | 빼는 것 |
+|---|---|
+| `doccheck` | 이름이 `_`로 시작하는 경로 조각(`docs/generated/` 아래는 예외), `doccheck.yaml`의 `ignore`, git이 무시하는 파일 |
+| lychee | 정규식 밖의 파일. `_`로 시작하는 경로(`docs/rules/_template.md`, `_fixtures/README.md` 등)도 검사하고 `doccheck.yaml`의 `ignore`는 따르지 않는다 |
+| markdownlint-cli2 | lychee와 같고, `.markdownlint-cli2.yaml`의 `ignores`(`docs/generated/**`)를 더 뺀다 |
+
+두 훅에서 더 뺄 곳(들여온 외부 코드의 `README.md` 등)은 각 훅에 `exclude`로 적는다. records 레포는 전부 문서라 범위를 좁히지 않는다.
 
 ## 생성 문서 걸기
 
@@ -272,6 +292,16 @@ LLM이 만든 개요(DeepWiki, Code Wiki 같은 것)는 정본으로 커밋하�
 pre-commit autoupdate
 pre-commit run --all-files
 ```
+
+### v0.2.0 적용 레포 갱신
+
+`doccheck`는 그대로 `rev: v0.2.0`이다. 템플릿 틀에서 바뀐 것만 옮긴다.
+
+1. 작업 레포의 `.github/workflows/docs.yml`에서 "비공개 템플릿 레포 읽기 권한" 단계를 지운다. 템플릿의 `work-repo/.github/workflows/docs.yml`과 같아진다.
+2. 작업 레포의 `.pre-commit-config.yaml`에서 lychee와 markdownlint-cli2 훅에 템플릿의 `files` 줄을 넣는다.
+3. `pre-commit run --all-files`로 확인한다.
+
+CI 비밀값 `DOCS_TEMPLATE_TOKEN`을 등록했다면, 1번이 머지되고 `main`의 CI가 통과한 뒤 지운다. 토큰은 그것을 쓰던 모든 레포가 옮겨진 뒤 폐기한다.
 
 ## 이 레포의 시험
 

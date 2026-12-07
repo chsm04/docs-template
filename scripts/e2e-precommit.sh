@@ -34,6 +34,42 @@ echo "$out"
 STEP="건너뜀 줄이 보이는지"
 grep -q '건너뜀 \[sources\]: records_path 없음' <<<"$out" || exit 1
 
+# lychee와 markdownlint-cli2는 문서 자리만 검사한다. 코드 안 시험용 문서·문자열은 건너뛴다.
+STEP="lychee·markdownlint가 문서 자리 밖을 건너뛰는지"
+mkdir -p src/test
+printf '#제목\n\n[x](./없음.md)\n' > src/test/sample.md
+printf 'const s = "file:///없음/a.txt";\n' > src/test/a.test.js
+git add -A
+for h in lychee markdownlint-cli2; do
+  out="$(pre-commit run "$h" --all-files 2>&1)" && rc=0 || rc=$?
+  echo "$out"
+  [ "$rc" -eq 0 ] || exit 1
+done
+STEP="lychee·markdownlint가 루트 AGENTS.md·README.md와 구성요소 README를 검사하는지"
+cp AGENTS.md "$TMP/AGENTS.bak"
+cp README.md "$TMP/README.bak"
+printf '\n#제목\n\n[x](./없음-agents.md)\n' >> AGENTS.md
+printf '\n#제목\n\n[x](./없음-readme.md)\n' >> README.md
+mkdir -p svc
+printf '#제목\n\n[x](./없음-svc.md)\n' > svc/README.md
+git add -A
+for h in lychee markdownlint-cli2; do
+  out="$(pre-commit run "$h" --all-files 2>&1)" && rc=0 || rc=$?
+  echo "$out"
+  [ "$rc" -eq 1 ] || exit 1
+  # 위반 보고 줄만 센다: lychee는 '[<경로>]:', markdownlint-cli2는 '<경로>:<줄>:'로 시작한다.
+  # 줄 첫머리에 맞춰 svc/README.md가 루트 README.md로 세지지 않게 한다.
+  for f in AGENTS.md README.md svc/README.md; do
+    if [ "$h" = lychee ]; then pat="^\\[$f\\]:"; else pat="^$f:[0-9]+:"; fi
+    grep -Eq "$pat" <<<"$out" || { echo "e2e: $h 출력에 $f 위반 보고가 없어요"; exit 1; }
+  done
+  ! grep -q 'src/test/' <<<"$out" || exit 1
+done
+cp "$TMP/AGENTS.bak" AGENTS.md
+cp "$TMP/README.bak" README.md
+rm -rf src svc
+git add -A
+
 # 깨진 상대 링크는 lychee가 잡아야 한다.
 STEP="lychee가 깨진 링크를 잡는지"
 cp docs/roadmap.md "$TMP/roadmap.bak"
