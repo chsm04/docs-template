@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import picomatch from 'picomatch';
-import { parse } from 'yaml';
+import { parse, picomatch } from './deps.js';
 
 function walk(root, rel, out, keepUnderscore = false, keepNodeModules = false) {
   for (const ent of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {

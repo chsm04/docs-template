@@ -45,7 +45,9 @@ pre-commit install
 
 주의: `cp -R`은 대상에 이미 있는 `README.md`, `AGENTS.md`, `.github/workflows/docs.yml`을 덮어쓴다. 기존 프로젝트라면 먼저 백업하거나 파일을 하나씩 골라 복사한다.
 
-비공개 레포라서 CI에는 읽기 토큰이 필요하다. 이 레포를 읽을 수 있는 읽기 전용 토큰을 만들어 CI 비밀값 `DOCS_TEMPLATE_TOKEN`에 넣는다. 복사한 `.github/workflows/`가 이 값을 쓴다.
+`doccheck` 코드는 복사할 때 `scripts/doccheck/`로 같이 들어간다. `.pre-commit-config.yaml`은 이 사본을 `repo: local` 훅으로 돌리므로 이 템플릿 레포를 원격으로 받지 않고, CI에 토큰이나 비밀값이 필요 없다. 사본의 버전은 `scripts/doccheck/package.json`의 `version`이다. 사본은 고치지 않는다. 고칠 것이 있으면 이 템플릿을 고치고 아래 "버전 올리는 법"대로 다시 복사한다.
+
+훅이 처음 돌 때 pre-commit이 node(LTS)와 `doccheck` 의존성(`ajv`, `picomatch`, `yaml`, `.pre-commit-config.yaml`의 `additional_dependencies`에 정확한 버전으로 고정)을 받아 훅 환경에 설치한다. nodejs.org와 npm 레지스트리에 닿아야 한다. 의존성의 하위 의존성은 고정하지 않는다. `doccheck`는 이 훅 환경의 의존성을 쓰고, 적용 레포의 `node_modules`는 쓰지 않는다.
 
 records 레포에 적용한다.
 
@@ -266,12 +268,32 @@ LLM이 만든 개요(DeepWiki, Code Wiki 같은 것)는 정본으로 커밋하�
 
 ## 버전 올리는 법
 
-`.pre-commit-config.yaml`은 훅 버전을 태그로 고정한다. 한 번에 올린다.
+lychee와 markdownlint-cli2는 `.pre-commit-config.yaml`에 태그로 고정한다. `pre-commit autoupdate`로 올린다. `doccheck`는 `repo: local` 훅이라 `autoupdate`가 건드리지 않는다.
 
 ```bash
 pre-commit autoupdate
 pre-commit run --all-files
 ```
+
+`doccheck`는 템플릿의 새 사본을 다시 복사해서 올린다. 작업 레포는 `work-repo/`, records 레포는 `records-repo/`에서 가져온다. 두 사본은 같다.
+
+```bash
+rm -rf scripts/doccheck
+cp -R path/to/docs-template/work-repo/scripts/doccheck scripts/doccheck
+cat scripts/doccheck/package.json   # version 확인
+```
+
+그다음 템플릿의 `.pre-commit-config.yaml`에 있는 `doccheck` 항목과 대조해 `additional_dependencies`가 바뀌었으면 같이 고친다. 바뀐 의존성은 pre-commit이 다음 실행 때 새 훅 환경에 설치한다. 끝으로 `pre-commit run --all-files`로 확인하고 한 PR에 담는다.
+
+### v0.2.0에서 옮기기
+
+v0.2.0은 `doccheck`를 이 레포에서 원격으로 받았다. v0.3.0으로 옮기려면 적용 레포에서 다음을 한다.
+
+1. 위 명령으로 `scripts/doccheck/`를 복사한다.
+2. `.pre-commit-config.yaml`에서 `repo: https://github.com/chsm04/docs-template` 항목을 지우고, 템플릿의 `repo: local` `doccheck` 항목을 그 자리에 넣는다.
+3. 작업 레포는 `.github/workflows/docs.yml`에서 "비공개 템플릿 레포 읽기 권한" 단계를 지운다. 템플릿의 `work-repo/.github/workflows/docs.yml`과 같아진다.
+4. CI 비밀값 `DOCS_TEMPLATE_TOKEN`을 지우고, 그 값으로 만든 토큰을 폐기한다.
+5. `pre-commit run --all-files`로 확인한다.
 
 ## 이 레포의 시험
 
@@ -279,3 +301,7 @@ pre-commit run --all-files
 npm test
 bash scripts/e2e-precommit.sh
 ```
+
+`doccheck`의 원본은 `tools/doccheck/`다. 원본을 고치면 `npm run vendor`로 `work-repo/scripts/doccheck/`와 `records-repo/scripts/doccheck/`를 다시 쓴다. 사본이 원본과 다르거나, 훅의 `additional_dependencies`가 `package.json`·잠금 파일의 버전과 다르면 `npm test`가 실패한다. 사본의 `version`은 루트 `package.json`의 `version`을 따른다.
+
+`scripts/e2e-precommit.sh`는 `work-repo/.`과 `records-repo/.`을 새 git 레포에 그대로 복사해 실제 pre-commit 훅을 돌린다. GitHub 자격(`GH_TOKEN`, `GITHUB_TOKEN`, git 자격 도우미)을 끈 채 돈다.

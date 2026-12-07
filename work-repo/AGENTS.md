@@ -27,3 +27,4 @@ pre-commit run --all-files
 - 손으로 쓰는 정본(`docs/generated/` 제외)의 파일 이름은 날짜 없이 짓고, 바뀐 내용은 그 문서를 직접 고친다.
 - 손으로 쓰는 정본(`docs/generated/` 제외)은 앞머리 `topic`(레포 안에서 유일)을 가진다.
 - `docs/generated/`의 파일은 생성 명령으로 다시 뽑아 고친다.
+- `scripts/doccheck/`는 docs-template에서 복사한 검사 도구 사본이라 이 레포에서 고치지 않는다. 버전은 `scripts/doccheck/package.json`에 있다.

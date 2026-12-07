@@ -19,3 +19,5 @@
 ## 시작하기
 
 `_project/`를 프로젝트 이름으로 바꿔 쓴다. 프로젝트가 여럿이면 폴더를 하나씩 더 둔다. `_`로 시작하는 폴더와 파일은 검사에서 빠진다.
+
+`scripts/doccheck/`는 docs-template에서 복사한 검사 도구 사본이다. 이 레포에서 고치지 않는다. 버전은 `scripts/doccheck/package.json`에 있다.

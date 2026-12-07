@@ -1,0 +1,7 @@
+{
+  "name": "doccheck",
+  "version": "0.3.0",
+  "private": true,
+  "description": "docs-template에서 복사한 사본이다. 여기서 고치지 않고 템플릿에서 다시 복사한다.",
+  "type": "module"
+}

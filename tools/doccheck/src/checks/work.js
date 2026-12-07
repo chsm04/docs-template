@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import picomatch from 'picomatch';
-import Ajv from 'ajv';
+import { Ajv, picomatch } from '../deps.js';
 import { listFiles, readDoc } from '../files.js';
 
 const schemaPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../schema/canonical.schema.json');
