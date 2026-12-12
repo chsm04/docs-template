@@ -3,6 +3,10 @@ mode: work
 # records_path: ../records
 # records_project: myproject
 # records_url: https://github.com/example/records
+# 정본이 records 기록을 sources로 인용하지 않는 레포는 아래 줄의 주석을 푼다.
+# 앞머리에 sources 키가 있으면 실패하고, sources·uncited 검사는 records를 열지 않는다.
+# v0.2.0까지의 doccheck는 이 키를 모른 채 무시한다. 이 키를 지원하는 rev로 먼저 올린다.
+# record_citations: disabled
 # 코드에서 기계로 뽑은 문서는 docs/generated/ 아래에 두고 여기에 선언한다.
 # 선언한 경로에 맞는 파일이 없거나, 선언 없는 파일이 있으면 실패한다.
 # generated:

@@ -22,6 +22,7 @@ test('doccheck.yaml 없으면 기본값', () => {
     'docs/specs/*.md', 'docs/rules/*.md', 'docs/upstream/*.md', 'docs/generated/**',
   ]);
   assert.deepEqual(c.generated, []);
+  assert.equal(c.recordCitations, 'optional');
   assert.equal(c.recordsPath, null);
   assert.equal(c.recordsProject, null);
   assert.equal(c.recordsUrl, null);
