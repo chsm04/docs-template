@@ -69,7 +69,7 @@ function recordCitations(raw, mode) {
   // 조용히 optional로 돌아가면 끈 줄 알았던 인용이 records 대조 없이 통과한다.
   const v = raw.record_citations;
   if (!RECORD_CITATIONS.includes(v)) {
-    throw new ConfigError(`doccheck.yaml: record_citations는 optional 또는 disabled여야 해요 (받은 값 ${JSON.stringify(v)})`);
+    throw new ConfigError(`doccheck.yaml: record_citations는 optional 또는 disabled여야 해요`);
   }
   return v;
 }

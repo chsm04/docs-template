@@ -61,7 +61,7 @@ test('record_citations: optional과 disabled를 읽는다', () => {
 });
 
 test('record_citations: 잘못된 타입과 모르는 값은 한 줄 ConfigError', () => {
-  const values = ['true', 'false', '3', '[disabled]', '{v: disabled}', 'Disabled', 'off', 'none', "''", ''];
+  const values = ['true', 'false', '3', '&cycle [*cycle]', '[disabled]', '{v: disabled}', 'Disabled', 'off', 'none', "''", ''];
   for (const v of values) {
     assert.throws(cfgErr(`record_citations: ${v}\n`), singleLine(/record_citations는 optional 또는 disabled/), v);
   }
@@ -233,7 +233,7 @@ test('CLI disabled: sources 키는 종료 1, 건너뜀 줄 출력', () => {
 });
 
 test('CLI 잘못된 record_citations와 records 모드의 키는 종료 2', () => {
-  for (const y of ['record_citations: yes\n', 'mode: records\nrecord_citations: disabled\n']) {
+  for (const y of ['record_citations: yes\n', 'record_citations: &cycle [*cycle]\n', 'mode: records\nrecord_citations: disabled\n']) {
     const r = cliRun(tmpRepo({ 'doccheck.yaml': y }));
     assert.equal(r.code, 2, y);
     assert.ok(r.err.includes('record_citations'), y);
