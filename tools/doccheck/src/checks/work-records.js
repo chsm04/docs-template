@@ -25,7 +25,28 @@ function citedIds(ctx) {
   return out;
 }
 
+// record_citations가 disabled면 sources와 uncited는 records를 열지 않는다.
+// records_path나 DOCCHECK_RECORDS_PATH가 남아 있어도 결과가 그 경로에 따라 달라지지 않게 한다.
+const disabled = (ctx) => ctx.config.recordCitations === 'disabled';
+
+// 빈 목록과 빈 값도 실패다. sources 키가 아예 없다는 한 가지 규칙이어야
+// 앞머리만 보고 이 레포가 기록을 인용하지 않는다는 것을 알 수 있다.
+function sourcesKeyPresent(ctx) {
+  const results = [];
+  for (const [file, doc] of ctx.docs) {
+    if (!doc.data || !Object.hasOwn(doc.data, 'sources')) continue;
+    results.push({
+      level: 'fail',
+      check: 'sources',
+      file,
+      message: 'record_citations가 disabled라 앞머리에 sources를 둘 수 없어요. 빈 목록이어도 sources 키를 지워요',
+    });
+  }
+  return results;
+}
+
 export function checkSources(ctx) {
+  if (disabled(ctx)) return sourcesKeyPresent(ctx);
   const rec = resolveRecords(ctx.config);
   if (!rec.available) return skip('sources', rec.reason);
   const results = [];
@@ -44,6 +65,8 @@ export function checkSources(ctx) {
 }
 
 export function checkUncited(ctx) {
+  // 조용히 빼지 않고 건너뜀 줄을 남긴다. records가 필요한 검사를 건너뛸 때는 늘 이유를 보인다.
+  if (disabled(ctx)) return skip('uncited', 'record_citations가 disabled라 records를 읽지 않아요');
   const rec = resolveRecords(ctx.config);
   if (!rec.available) return skip('uncited', rec.reason);
   const project = ctx.config.recordsProject;

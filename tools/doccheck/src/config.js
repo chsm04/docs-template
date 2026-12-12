@@ -52,6 +52,28 @@ function generatedList(raw) {
   return list;
 }
 
+const RECORD_CITATIONS = ['optional', 'disabled'];
+
+// record_citations는 정본이 앞머리 sources로 records 기록을 인용하는 방식을 정한다.
+// optional(기본)은 지금까지의 동작이다. sources는 없어도 되고, 있으면 records와 대조한다.
+// disabled는 기록을 인용하지 않는 작업 레포가 고르는 값이다. sources 키가 있으면 실패하고 records는 읽지 않는다.
+function recordCitations(raw, mode) {
+  const has = Object.hasOwn(raw, 'record_citations');
+  // records 모드에는 인용하는 정본이 없다. 키가 있으면 값과 상관없이 잘못 둔 설정이다.
+  if (mode === 'records') {
+    if (has) throw new ConfigError('doccheck.yaml: record_citations는 work 모드에서만 써요. records 모드에서는 지워요');
+    return 'optional';
+  }
+  if (!has) return 'optional';
+  // 빈 값(null), 대소문자가 다른 값, 불리언도 기본값으로 넘기지 않고 멈춘다.
+  // 조용히 optional로 돌아가면 끈 줄 알았던 인용이 records 대조 없이 통과한다.
+  const v = raw.record_citations;
+  if (!RECORD_CITATIONS.includes(v)) {
+    throw new ConfigError(`doccheck.yaml: record_citations는 optional 또는 disabled여야 해요 (받은 값 ${JSON.stringify(v)})`);
+  }
+  return v;
+}
+
 export function loadConfig(root, env = process.env) {
   const file = path.join(root, 'doccheck.yaml');
   let raw = {};
@@ -80,6 +102,7 @@ export function loadConfig(root, env = process.env) {
     ignore: strList(raw, 'ignore', []),
     allow: strList(raw, 'allow', DEFAULT_ALLOW),
     generated,
+    recordCitations: recordCitations(raw, mode),
     recordsPath: rp ? path.resolve(root, rp) : null,
     recordsProject: optStr(raw, 'records_project'),
     recordsUrl: optStr(raw, 'records_url'),

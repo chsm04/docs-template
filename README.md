@@ -71,6 +71,8 @@ DOCCHECK_RECORDS_PATH=../records pre-commit run --all-files
 
 `doccheck.yaml`에서 `records_project`(records 안의 이 프로젝트 폴더 이름)와 `records_url`(본문 링크 검사용 records 주소)도 채운다.
 
+정본에서 records 기록을 인용하지 않을 작업 레포는 아래 "기록 인용 끄기"를 본다.
+
 ## 설정 (`doccheck.yaml`)
 
 | 키 | 뜻 | 기본값 |
@@ -83,6 +85,7 @@ DOCCHECK_RECORDS_PATH=../records pre-commit run --all-files
 | `records_project` | records 안의 프로젝트 폴더 이름 | 없음 |
 | `records_url` | records 원격 주소 | 없음 |
 | `generated` | `docs/generated/` 아래 생성물 경로 glob 목록. 폴더는 `docs/generated/api/**`처럼 `/**`를 붙인다. `_`로 시작하는 조각, `..` 조각, `docs/generated/` 자체는 설정 오류다. 같은 경로를 두 번 적어도 한 번만 센다. `mode: records`에서 항목이 있으면 설정 오류다 | 없음 |
+| `record_citations` | 정본이 records 기록을 `sources`로 인용하는 방식. `optional` 또는 `disabled`이고 다른 값은 설정 오류다. `mode: records`에서 키가 있으면 값과 상관없이 설정 오류다. 아래 "기록 인용 끄기"를 본다 | `optional` |
 
 이름이 `_`로 시작하는 파일은 틀이라 `doccheck`의 모든 검사에서 빠진다. lychee와 markdownlint-cli2는 틀도 검사한다. 단 `docs/generated/` 아래는 예외다. 생성물 수집은 `scan`·`ignore`와 무관하게 `docs/generated/` 전체를 보고, 거기서 `_`로 시작하는 이름은 실패다. 생성물 이름은 `_`로 시작하지 않게 짓는다.
 
@@ -98,12 +101,12 @@ DOCCHECK_RECORDS_PATH=../records pre-commit run --all-files
 | `topic-dup` | 같은 `topic`이 둘 이상 | 실패 | 아니오 |
 | `records-link` | 본문의 records 주소나 `records:` 표기 | 실패 | 아니오 |
 | `generated` | `docs/generated/` 아래 `generated`에 선언 안 한 파일, 선언했는데 없는 생성물, `_`로 시작하는 이름. 없다는 메시지는 폴더면 `/**`를 붙이라고 안내한다 | 실패 | 아니오 |
-| `sources` | `sources` 기록이 없음, 앞머리 없음, `proposed`·`superseded`·`retired` | 실패 | 예 |
-| `uncited` | `accepted` 결정인데 어느 정본에도 인용 안 됨 | 경고 | 예 |
+| `sources` | `sources` 기록이 없음, 앞머리 없음, `proposed`·`superseded`·`retired`. `record_citations: disabled`면 대신 정본 앞머리의 `sources` 키(빈 목록 포함) | 실패 | 예 (`disabled`면 아니오) |
+| `uncited` | `accepted` 결정인데 어느 정본에도 인용 안 됨. `record_citations: disabled`면 건너뜀 | 경고 | 예 |
 | `record-schema` | 기록 앞머리 스키마 위반 (records 레포) | 실패 | records 레포 자체 |
 | `supersede` | `superseded_by` 대상 없음, 또는 양쪽 불일치 (records 레포) | 실패 | records 레포 자체 |
 
-records가 필요한 검사는 `records_path`가 없으면 건너뛰고 `건너뜀 [<id>]: <이유>` 줄을 출력한다. 조용히 넘어가지 않는다.
+records가 필요한 검사는 `records_path`가 없으면 건너뛰고 `건너뜀 [<id>]: <이유>` 줄을 출력한다. 조용히 넘어가지 않는다. `record_citations: disabled`면 `uncited`는 `records_path`와 상관없이 같은 방식으로 건너뛴다.
 
 doccheck가 아닌 훅:
 
@@ -123,6 +126,41 @@ doccheck가 아닌 훅:
 | markdownlint-cli2 | lychee와 같고, `.markdownlint-cli2.yaml`의 `ignores`(`docs/generated/**`)를 더 뺀다 |
 
 두 훅에서 더 뺄 곳(들여온 외부 코드의 `README.md` 등)은 각 훅에 `exclude`로 적는다. records 레포는 전부 문서라 범위를 좁히지 않는다.
+
+## 기록 인용 끄기
+
+정본이 records 기록을 `sources`로 인용하지 않는 작업 레포는 `doccheck.yaml`에 한 줄을 넣는다.
+
+```yaml
+record_citations: disabled
+```
+
+| 값 | 동작 |
+|---|---|
+| `optional` (기본) | 지금까지와 같다. `sources`는 없어도 되고, 있으면 `sources`와 `uncited`가 records와 대조한다 |
+| `disabled` | 정본 앞머리에 `sources` 키가 있으면 빈 목록이어도 `sources` 실패다. `sources`와 `uncited`는 records 폴더를 열지 않고, `uncited`는 `건너뜀 [uncited]` 줄을 남긴다 |
+
+- 키를 빼면 `optional`이라 기존 레포의 결과는 그대로다. `optional`을 직접 적어도 같다.
+- 값은 `optional`과 `disabled` 둘뿐이다. 빈 값, 불리언, 목록, 대소문자가 다른 값은 설정 오류(종료 2)다. 잘못 적은 값을 `optional`로 넘기면 끈 줄 알았던 인용이 대조 없이 통과하기 때문이다.
+- `mode: records`에서 이 키가 있으면 설정 오류다. records 레포에는 인용하는 정본이 없다.
+- `disabled`에서 빈 `sources`도 막는 것은 "앞머리에 `sources` 키가 없다"는 한 가지 규칙으로 정본만 보고 인용을 쓰지 않는 레포임을 알 수 있게 하려는 것이다.
+- `records_path`와 `DOCCHECK_RECORDS_PATH`는 남아 있어도 읽지 않는다. 결과가 그 경로에 따라 달라지지 않는다.
+- `allow`, `date-name`, `schema`, `topic-dup`, `records-link`, `generated`는 그대로 돈다. `records_url`은 `records-link`가 계속 쓰므로 지우지 않는다.
+
+템플릿이 현재 고정한 `v0.2.0`은 이 키를 무시한다. 인용을 끄려면 이 기능을 포함하는 커밋이나 릴리스로 훅 버전을 먼저 바꾼다.
+
+기존 작업 레포를 옮기는 순서다.
+
+1. `.pre-commit-config.yaml`에서 `doccheck`의 `rev`를 이 키를 지원하는 커밋 또는 릴리스로 지정한다.
+2. `doccheck.yaml`에 `record_citations: disabled`를 넣는다.
+3. `pre-commit run doccheck --all-files`를 돌린다. 출력에 `건너뜀 [uncited]: record_citations가 disabled라 records를 읽지 않아요` 줄이 없으면 훅의 실행 결과와 버전을 확인한다.
+4. `실패 [sources]`로 나온 정본마다 앞머리의 `sources` 키를 지운다. 지금 지킬 제약과 그 이유를 정본 본문에 직접 쓰고, 변경 이력은 커밋과 PR에 남긴다. records 주소나 `records:` 표기로 옮기면 `records-link`가 실패로 잡는다.
+5. 더 쓰지 않는 `records_path`, `records_project`와 CI의 `DOCCHECK_RECORDS_PATH`는 지워도 된다.
+6. `pre-commit run --all-files`로 확인한다.
+
+되돌리려면 키를 지우거나 `optional`로 바꾼다.
+
+`docs/upstream/`의 패치 표에서 출처 열을 두지 않으려면 `docs/upstream/_template-citations-disabled.md`의 다섯 열 표를 쓴다. 출처 열만 빼고 나머지 열은 기본 틀 `docs/upstream/_template.md`와 같다. 기본 틀의 여섯 열 표는 그대로라 `disabled`에서도 쓸 수 있다.
 
 ## 생성 문서 걸기
 
