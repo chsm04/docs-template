@@ -61,6 +61,7 @@ T=path/to/docs-template/records-repo
 name=myproject
 (
   set -eu
+  [ -d "$T/_project" ] || { echo "틀이 없어요: $T. 아무것도 바꾸지 않았어요" >&2; exit 1; }
   for f in "$name" _project $(cd "$T" && find . -type f ! -path './_project/*'); do
     if [ -e "$f" ]; then echo "이미 있어요: $f. 아무것도 바꾸지 않았어요" >&2; exit 1; fi
   done
@@ -76,11 +77,13 @@ name=myproject
 T=path/to/docs-template/records-repo
 (
   set -eu
+  [ -d "$T/_project" ] || { echo "틀이 없어요: $T. 아무것도 바꾸지 않았어요" >&2; exit 1; }
   for f in $(cd "$T" && ls -A) $(cd "$T/_project" && ls -A); do
     if [ -e "$f" ]; then echo "이미 있어요: $f. 아무것도 바꾸지 않았어요" >&2; exit 1; fi
   done
   cp -R "$T/." .
   mv _project/* .
+  rm -f _project/.DS_Store
   rmdir _project
   rm INDEX.md
   pre-commit install
@@ -321,9 +324,11 @@ pre-commit run --all-files
 
 `doccheck`가 레포 루트의 `decisions/`, `incidents/`, `analysis/`도 검사한다. v0.2.0은 이 배치를 검사하지 않고 통과시켰다. 프로젝트 폴더 배치는 그대로 검사한다. 루트에 이 이름의 폴더를 다른 용도로 쓰던 records 레포는 그 안의 `.md`가 새로 검사된다.
 
+작업 레포의 `sources`에 프로젝트 없는 id(`decisions/2026-01-01-a`)도 쓸 수 있다. `records_project`에 프로젝트 이름을 적어 두면 프로젝트를 빠뜨린 id를 records가 없는 CI에서도 실패로 잡는다. `records_project`가 비어 있으면 구분하지 못한다.
+
 ### v0.2.0 적용 레포 갱신
 
-`doccheck`는 그대로 `rev: v0.2.0`이다. 템플릿 틀에서 바뀐 것만 옮긴다.
+v0.2.0을 이미 쓰던 작업 레포에 틀의 변경만 옮기는 절차다. `doccheck`의 `rev`는 바꾸지 않아도 된다.
 
 1. 작업 레포의 `.github/workflows/docs.yml`에서 "비공개 템플릿 레포 읽기 권한" 단계를 지운다. 템플릿의 `work-repo/.github/workflows/docs.yml`과 같아진다.
 2. 작업 레포의 `.pre-commit-config.yaml`에서 lychee와 markdownlint-cli2 훅에 템플릿의 `files` 줄을 넣는다.

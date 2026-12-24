@@ -25,12 +25,22 @@ function citedIds(ctx) {
   return out;
 }
 
+const isRootLayout = (project) => path.posix.resolve('/', project) === '/';
+
 export function checkSources(ctx) {
-  const rec = resolveRecords(ctx.config);
-  if (!rec.available) return skip('sources', rec.reason);
   const results = [];
   const fail = (file, message) => results.push({ level: 'fail', check: 'sources', file, message });
-  for (const { file, id } of citedIds(ctx)) {
+  // 프로젝트 폴더 배치에서 프로젝트를 빠뜨린 id는 records가 없는 CI에서도 잡는다.
+  const project = ctx.config.recordsProject;
+  const needsProject = Boolean(project) && !isRootLayout(project);
+  const cited = citedIds(ctx).filter(({ file, id }) => {
+    if (!needsProject || id.split('/').length > 2) return true;
+    fail(file, `기록 id에 프로젝트 이름이 없어요. ${path.posix.join(project, id)}처럼 적어요: ${id}`);
+    return false;
+  });
+  const rec = resolveRecords(ctx.config);
+  if (!rec.available) return [...results, ...skip('sources', rec.reason)];
+  for (const { file, id } of cited) {
     const r = readRecord(rec.dir, id);
     if (!r) fail(file, `인용한 기록이 없어요: ${id}`);
     else if (!r.hasFrontmatter) fail(file, `인용한 기록에 앞머리가 없어요: ${id}`);
@@ -49,10 +59,12 @@ export function checkUncited(ctx) {
   const project = ctx.config.recordsProject;
   if (!project) return skip('uncited', 'records_project 없음');
   if (!isDir(path.join(rec.dir, project))) return skip('uncited', `records_project 없음 (${project})`);
+  const ids = listRecordIds(rec.dir, project);
+  if (!ids.length) return skip('uncited', `records_project에 기록이 없음 (${project})`);
   const cited = new Set(citedIds(ctx).map((c) => c.id));
   const results = [];
-  for (const id of listRecordIds(rec.dir, project)) {
-    if (!/(^|\/)decisions\//.test(id) || cited.has(id)) continue;
+  for (const id of ids) {
+    if (!/(^|\/)decisions\/[^/]+$/.test(id) || cited.has(id)) continue;
     const r = readRecord(rec.dir, id);
     if (r?.data?.status !== 'accepted') continue;
     results.push({ level: 'warn', check: 'uncited', file: id, message: '어느 정본도 인용하지 않는 확정 결정이에요' });
