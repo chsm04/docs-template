@@ -36,3 +36,16 @@ test('records 모드: 기록 폴더만 고른다', () => {
   assert.deepEqual(ctx.files, ['acme/decisions/x.md']);
   assert.deepEqual([...ctx.docs.keys()], ['acme/decisions/x.md']);
 });
+
+test('records 모드: 프로젝트 폴더 없이 루트에 둔 기록도 고른다', () => {
+  const root = tmp({
+    'doccheck.yaml': 'mode: records\n',
+    'decisions/x.md': 'x',
+    'incidents/y.md': 'y',
+    'analysis/z.md': 'z',
+    'decisions/_template.md': 't',
+    'archive/old.md': 'o',
+    'README.md': '# r',
+  });
+  assert.deepEqual(buildCtx(root, {}).files, ['analysis/z.md', 'decisions/x.md', 'incidents/y.md']);
+});

@@ -36,17 +36,18 @@ function names(dir) {
   }
 }
 
+// project가 '.'이면 프로젝트 폴더 없이 레포 루트에 둔 기록이다.
 export function listRecordIds(dir, project) {
   const projects = project
     ? [project]
-    : names(dir).filter((e) => e.isDirectory()).map((e) => e.name);
+    : ['.', ...names(dir).filter((e) => e.isDirectory()).map((e) => e.name)];
   const ids = [];
   for (const p of projects) {
     if (p.startsWith('_') || p === '.git' || p === 'node_modules') continue;
     for (const kind of KINDS) {
       for (const e of names(path.join(dir, p, kind))) {
         if (!e.isFile() || !e.name.endsWith('.md') || e.name.startsWith('_')) continue;
-        ids.push(`${p}/${kind}/${e.name.slice(0, -3)}`);
+        ids.push(path.posix.join(p, kind, e.name.slice(0, -3)));
       }
     }
   }

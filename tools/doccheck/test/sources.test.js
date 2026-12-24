@@ -130,3 +130,50 @@ test('uncited: records_project 디렉터리가 없으면 skip', () => {
   const r = checkUncited(uncitedCtx(dir));
   assert.deepEqual(r, [{ level: 'skip', check: 'uncited', message: 'records_project 없음 (acme)' }]);
 });
+
+test('루트 배치 records: 프로젝트 없는 id를 인용하고 records_project: . 로 미인용 결정을 찾는다', () => {
+  const ok = '---\nstatus: accepted\ndecided: 2026-01-01\nsupersedes: []\nsuperseded_by: null\n---\nx\n';
+  const dir = tmpRecords({
+    'decisions/a.md': ok,
+    'decisions/b.md': ok,
+    'analysis/c.md': ok,
+    'archive/decisions/old.md': ok,
+  });
+  assert.deepEqual(listRecordIds(dir, '.'), ['analysis/c', 'decisions/a', 'decisions/b']);
+  const ctx = {
+    config: { recordsPath: dir, recordsProject: '.' },
+    docs: new Map([['docs/definition.md', { data: { sources: ['decisions/a', 'decisions/none'] } }]]),
+  };
+  assert.deepEqual(checkSources(ctx).map((x) => x.message), ['인용한 기록이 없어요: decisions/none']);
+  assert.deepEqual(checkUncited(ctx).map((x) => x.file), ['decisions/b']);
+});
+
+test('sources: records_project가 있는데 프로젝트를 빠뜨린 id는 records 없이도 실패', () => {
+  const docs = new Map([['docs/definition.md', { data: { sources: ['decisions/a', 'acme/decisions/a'] } }]]);
+  const at = (recordsProject) => checkSources({ config: { recordsPath: null, recordsProject }, docs });
+  assert.deepEqual(at('acme').map((x) => [x.level, x.file ?? null]), [['fail', 'docs/definition.md'], ['skip', null]]);
+  assert.match(at('acme')[0].message, /acme\/decisions\/a/);
+  for (const p of ['.', './', null]) assert.deepEqual(at(p).map((x) => x.level), ['skip'], String(p));
+});
+
+test('sources: 프로젝트를 빠뜨린 id는 records가 있어도 한 번만 실패로 센다', () => {
+  const ctx = {
+    config: { recordsPath: rec('clean'), recordsProject: 'acme' },
+    docs: new Map([['docs/definition.md', { data: { sources: ['decisions/2026-01-01-a'] } }]]),
+  };
+  assert.equal(checkSources(ctx).length, 1);
+});
+
+test('uncited: 고른 기록이 0건이면 이유를 적고 건너뛴다', () => {
+  const ctx = { config: { recordsPath: rec('clean'), recordsProject: '.' }, docs: new Map() };
+  const r = checkUncited(ctx);
+  assert.deepEqual(r.map((x) => x.level), ['skip']);
+  assert.match(r[0].message, /기록이 없음 \(\.\)/);
+});
+
+test('uncited: 프로젝트 이름이 decisions여도 사건·분석은 세지 않는다', () => {
+  const ok = '---\nstatus: accepted\n---\nx\n';
+  const dir = tmpRecords({ 'decisions/incidents/i.md': ok, 'decisions/decisions/d.md': ok });
+  const r = checkUncited({ config: { recordsPath: dir, recordsProject: 'decisions' }, docs: new Map() });
+  assert.deepEqual(r.map((x) => x.file), ['decisions/decisions/d']);
+});

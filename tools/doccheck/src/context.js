@@ -2,7 +2,8 @@ import { loadConfig } from './config.js';
 import { listFiles, listGenerated, readDoc } from './files.js';
 
 const GENERATED_DIR = 'docs/generated/';
-const RECORD_PATTERNS = ['*/decisions/*.md', '*/incidents/*.md', '*/analysis/*.md'];
+// 프로젝트 폴더 아래(`acme/decisions/`)와 레포 루트(`decisions/`) 배치를 모두 받는다.
+const RECORD_PATTERNS = ['decisions', 'incidents', 'analysis'].flatMap((k) => [`${k}/*.md`, `*/${k}/*.md`]);
 
 export function buildCtx(root, env = process.env) {
   const config = loadConfig(root, env);
