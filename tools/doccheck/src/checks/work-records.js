@@ -52,7 +52,7 @@ export function checkUncited(ctx) {
   const cited = new Set(citedIds(ctx).map((c) => c.id));
   const results = [];
   for (const id of listRecordIds(rec.dir, project)) {
-    if (!id.includes('/decisions/') || cited.has(id)) continue;
+    if (!/(^|\/)decisions\//.test(id) || cited.has(id)) continue;
     const r = readRecord(rec.dir, id);
     if (r?.data?.status !== 'accepted') continue;
     results.push({ level: 'warn', check: 'uncited', file: id, message: '어느 정본도 인용하지 않는 확정 결정이에요' });

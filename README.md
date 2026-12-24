@@ -34,6 +34,13 @@ records 레포 폴더 4개:
 
 기록은 고치지 않는다. 바뀌면 새 기록을 쓰고 `supersedes`/`superseded_by`로 잇는다.
 
+폴더 4개를 두는 자리는 레포가 담는 프로젝트 수로 정한다. 프로젝트는 하나의 제품이나 개발 목적이고, 작업 레포가 여럿이어도 프로젝트는 하나일 수 있다. 작업 레포마다 폴더를 나누지 않는다.
+
+| records 레포 | 배치 | 기록 id |
+|---|---|---|
+| 프로젝트 하나만 담는다 | 레포 루트에 `decisions/` 등을 바로 둔다 | `decisions/2026-01-01-a` |
+| 프로젝트 여럿을 담는다 | 프로젝트마다 폴더를 두고 그 아래에 둔다 | `myproject/decisions/2026-01-01-a` |
+
 ## 적용 방법
 
 새 프로젝트에 적용한다. 이 레포 루트의 `README.md`는 구성요소 README의 틀이라 복사 대상이 아니다.
@@ -47,7 +54,7 @@ pre-commit install
 
 `doccheck` 훅은 `.pre-commit-config.yaml`이 이 레포를 태그(`rev`)로 고정해 원격으로 받는다. 이 레포는 공개 레포라 로컬과 CI 모두 토큰이나 비밀값이 필요 없다.
 
-records 레포에 적용한다. `T`와 `name`(프로젝트 이름)을 채워 레포 루트에서 통째로 붙여 넣는다. 프로젝트 이름 폴더, `_project`, 템플릿이 넣을 파일 중 하나라도 이미 있으면 아무것도 바꾸지 않고 종료 1로 멈추고, 복사·이름 바꾸기·`pre-commit install`도 하지 않는다.
+프로젝트 여럿을 담는 records 레포에 적용한다. `T`와 `name`(프로젝트 이름)을 채워 레포 루트에서 통째로 붙여 넣는다. 프로젝트 이름 폴더, `_project`, 템플릿이 넣을 파일 중 하나라도 이미 있으면 아무것도 바꾸지 않고 종료 1로 멈추고, 복사·이름 바꾸기·`pre-commit install`도 하지 않는다.
 
 ```bash
 T=path/to/docs-template/records-repo
@@ -63,13 +70,30 @@ name=myproject
 )
 ```
 
+프로젝트 하나만 담는 records 레포는 빈 레포에서 `_project/`의 내용을 루트로 올린다.
+
+```bash
+T=path/to/docs-template/records-repo
+(
+  set -eu
+  for f in $(cd "$T" && ls -A) $(cd "$T/_project" && ls -A); do
+    if [ -e "$f" ]; then echo "이미 있어요: $f. 아무것도 바꾸지 않았어요" >&2; exit 1; fi
+  done
+  cp -R "$T/." .
+  mv _project/* .
+  rmdir _project
+  rm INDEX.md
+  pre-commit install
+)
+```
+
 작업 레포에서 records 검사까지 로컬에서 돌리려면 `DOCCHECK_RECORDS_PATH`에 records 레포 경로를 준다. `doccheck.yaml`의 `records_path`와 같고, 환경 변수가 먼저다.
 
 ```bash
 DOCCHECK_RECORDS_PATH=../records pre-commit run --all-files
 ```
 
-`doccheck.yaml`에서 `records_project`(records 안의 이 프로젝트 폴더 이름)와 `records_url`(본문 링크 검사용 records 주소)도 채운다.
+`doccheck.yaml`에서 `records_project`(records 안의 이 프로젝트 폴더 이름, 루트 배치면 `.`)와 `records_url`(본문 링크 검사용 records 주소)도 채운다.
 
 ## 설정 (`doccheck.yaml`)
 
@@ -80,7 +104,7 @@ DOCCHECK_RECORDS_PATH=../records pre-commit run --all-files
 | `ignore` | 검사에서 뺄 glob | 없음 |
 | `allow` | 허용 경로 glob | 정본 경로 6종과 `docs/generated/**` |
 | `records_path` | records 로컬 경로 | 없음 |
-| `records_project` | records 안의 프로젝트 폴더 이름 | 없음 |
+| `records_project` | records 안의 프로젝트 폴더 이름. 기록을 레포 루트에 바로 두었으면 `.` | 없음 |
 | `records_url` | records 원격 주소 | 없음 |
 | `generated` | `docs/generated/` 아래 생성물 경로 glob 목록. 폴더는 `docs/generated/api/**`처럼 `/**`를 붙인다. `_`로 시작하는 조각, `..` 조각, `docs/generated/` 자체는 설정 오류다. 같은 경로를 두 번 적어도 한 번만 센다. `mode: records`에서 항목이 있으면 설정 오류다 | 없음 |
 
@@ -292,6 +316,10 @@ LLM이 만든 개요(DeepWiki, Code Wiki 같은 것)는 정본으로 커밋하�
 pre-commit autoupdate
 pre-commit run --all-files
 ```
+
+### v0.3.0
+
+`doccheck`가 레포 루트의 `decisions/`, `incidents/`, `analysis/`도 검사한다. v0.2.0은 이 배치를 검사하지 않고 통과시켰다. 프로젝트 폴더 배치는 그대로 검사한다. 루트에 이 이름의 폴더를 다른 용도로 쓰던 records 레포는 그 안의 `.md`가 새로 검사된다.
 
 ### v0.2.0 적용 레포 갱신
 

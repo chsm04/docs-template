@@ -130,3 +130,20 @@ test('uncited: records_project 디렉터리가 없으면 skip', () => {
   const r = checkUncited(uncitedCtx(dir));
   assert.deepEqual(r, [{ level: 'skip', check: 'uncited', message: 'records_project 없음 (acme)' }]);
 });
+
+test('루트 배치 records: 프로젝트 없는 id를 인용하고 records_project: . 로 미인용 결정을 찾는다', () => {
+  const ok = '---\nstatus: accepted\ndecided: 2026-01-01\nsupersedes: []\nsuperseded_by: null\n---\nx\n';
+  const dir = tmpRecords({
+    'decisions/a.md': ok,
+    'decisions/b.md': ok,
+    'analysis/c.md': ok,
+    'archive/decisions/old.md': ok,
+  });
+  assert.deepEqual(listRecordIds(dir, '.'), ['analysis/c', 'decisions/a', 'decisions/b']);
+  const ctx = {
+    config: { recordsPath: dir, recordsProject: '.' },
+    docs: new Map([['docs/definition.md', { data: { sources: ['decisions/a', 'decisions/none'] } }]]),
+  };
+  assert.deepEqual(checkSources(ctx).map((x) => x.message), ['인용한 기록이 없어요: decisions/none']);
+  assert.deepEqual(checkUncited(ctx).map((x) => x.file), ['decisions/b']);
+});

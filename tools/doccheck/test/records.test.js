@@ -47,3 +47,16 @@ test('supersede: 각 위반을 잡고 끝난다', () => {
   assert.equal(msgs('flag-b'), '');
   assert.ok(r.every((x) => x.level === 'fail' && x.check === 'supersede'));
 });
+
+test('루트 배치: 앞머리 오류와 대체 관계 불일치를 잡는다', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'doccheck-flat-'));
+  fs.writeFileSync(path.join(root, 'doccheck.yaml'), 'mode: records\n');
+  fs.mkdirSync(path.join(root, 'decisions'));
+  const fm = (s) => `---\nstatus: accepted\ndecided: 2026-01-01\nsupersedes: ${s}\nsuperseded_by: null\n---\n`;
+  fs.writeFileSync(path.join(root, 'decisions/a.md'), 'no frontmatter\n');
+  fs.writeFileSync(path.join(root, 'decisions/b.md'), fm('[decisions/c]'));
+  fs.writeFileSync(path.join(root, 'decisions/c.md'), fm('[]'));
+  const ctx = buildCtx(root, {});
+  assert.deepEqual(checkRecordSchema(ctx).map((x) => x.file), ['decisions/a.md']);
+  assert.deepEqual(checkSupersede(ctx).map((x) => x.file), ['decisions/b.md']);
+});
