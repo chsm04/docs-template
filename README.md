@@ -3,7 +3,7 @@
 정본 문서는 작업 레포에, 시점이 박힌 기록은 records 레포에 나눠 두고, 그 규칙을 검사로 강제하는 템플릿이다.
 
 - 정본(지금 맞는 것)은 작업 레포에 두고 코드와 같은 PR에서 고친다.
-- 기록(그때의 결정·사건·분석)은 records 레포에 두고 고치지 않는다.
+- 기록(그때의 결정·사건·분석)은 records 레포에 두고 확정 당시의 본문을 보존한다.
 - 규칙은 `doccheck`, lychee, markdownlint-cli2를 pre-commit과 CI에서 같은 명령으로 돌려 강제한다.
 
 ## 구조
@@ -25,14 +25,16 @@ records 레포 폴더 4개:
 
 | 폴더 | 내용 |
 |---|---|
-| `decisions/` | 결정 원문, 적용 범위, 대체 관계 |
+| `decisions/` | 결정 원문과 선택 이유, 적용 범위, 결과, 재검토 조건, 대체 관계 |
 | `incidents/` | 사건 보고 |
 | `analysis/` | 조사·분석 보고서 |
 | `archive/` | 정본에서 빠진 옛 문서 |
 
 정본이 아닌 자리가 하나 더 있다. `docs/generated/`는 코드에서 기계로 뽑은 생성물을 커밋하는 곳이다. 손으로 고치지 않고 앞머리를 두지 않는다. 아래 "생성 문서 걸기"를 본다.
 
-기록은 고치지 않는다. 바뀌면 새 기록을 쓰고 `supersedes`/`superseded_by`로 잇는다.
+[결정 양식](records-repo/_project/decisions/_template.md)에는 다른 방법과 비교해 왜 이 방법을 택했는지 쓴다. 재검토할 조건이 구체적이면 함께 적는다. [결정 기록 작성 예시](records-repo/README.md#결정-기록)를 참고한다.
+
+기록을 대체할 때는 새 기록을 쓰고 이전 기록의 상태와 대체 링크를 갱신한다.
 
 폴더 4개를 두는 자리는 레포가 담는 프로젝트 수로 정한다. 프로젝트는 하나의 제품이나 개발 목적이고, 작업 레포가 여럿이어도 프로젝트는 하나일 수 있다. 작업 레포마다 폴더를 나누지 않는다.
 
@@ -129,6 +131,8 @@ DOCCHECK_RECORDS_PATH=../records pre-commit run --all-files
 | `uncited` | `accepted` 결정인데 어느 정본에도 인용 안 됨 | 경고 | 예 |
 | `record-schema` | 기록 앞머리 스키마 위반 (records 레포) | 실패 | records 레포 자체 |
 | `supersede` | `superseded_by` 대상 없음, 또는 양쪽 불일치 (records 레포) | 실패 | records 레포 자체 |
+
+`doccheck`는 기록의 앞머리 형식과 대체 관계를 검사한다. 본문에 선택 이유가 드러나는지, 재검토 조건이 타당한지는 검토자가 확인한다.
 
 records가 필요한 검사는 `records_path`가 없으면 건너뛰고 `건너뜀 [<id>]: <이유>` 줄을 출력한다. 조용히 넘어가지 않는다.
 
@@ -292,6 +296,12 @@ CI에서는 `pre-commit run` 앞에 프로젝트가 생성 도구 설치 단계(
 생성되는 것은 뷰와 목록이다. 목표, 제약, 근거, 품질 목표, 규칙은 사람이 쓴다. 직접 실측한 것은 dependency-cruiser뿐이다. 나머지는 근거 보고서에 나온 것을 옮겼고 동작을 직접 확인하지 않았다. 보고서는 pydeps를 링크 없이 이름만 들었고, go-arch-lint는 링크와 함께 선언한 구조와 실제 import의 차이를 검사하는 도구로만 설명했다. 출력 형식은 둘 다 보고서에 없다.
 
 LLM이 만든 개요(DeepWiki, Code Wiki 같은 것)는 정본으로 커밋하지 않는다. 근거 보고서는 이런 출력이 결정적이지 않아 "다시 뽑아 차이가 없으면 통과"라는 검사에 들어가지 않는다고 본다(보고서의 추론이며 직접 실측하지 않았다). DeepWiki는 AI가 만들어 오류가 있을 수 있다고 스스로 밝히고, 저장소가 바뀌어도 재생성되지 않거나 설정·구조 사실을 틀리게 썼다는 메인테이너의 일화 보고가 하나 있다. 이 템플릿은 탐색 보조로만 쓴다.
+
+## 결정 기록을 다시 검토한 사례
+
+GOV.UK 검색 팀은 [ADR 001](https://github.com/alphagov/search-api/blob/03dedda588d2bd255c78a9306bc59bf7727dffb0/doc/arch/adr-001-use-of-both-rabbitmq-and-sidekiq-queues.md)에서 병렬 처리와 재시도를 직접 구현하는 비용을 줄이기 위해 메시지 큐를 두 개 쓰기로 했다. 장애 지점이 늘고 메시지 추적이 어려워지는 점도 적었다.
+
+이후 메시지 처리 도구가 병렬 실행을 지원했고, 두 번째 큐의 메모리 부담이 장애 두 건에 영향을 줬다. 팀은 [ADR 013](https://github.com/alphagov/search-api/blob/eca38c219fb79cbdfc6b41ca26122e17bb8116e5/docs/arch/adr-013-rabbitmq-sidekiq-removal.md)에서 재시도를 직접 구현하는 비용을 감수하고 해당 경로에서 두 번째 큐를 제거하기로 했다. [구현 PR](https://github.com/alphagov/search-api/pull/3228)에서 실제 적용 범위를 확인할 수 있다.
 
 ## 기준 출처
 
