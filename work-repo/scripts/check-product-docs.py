@@ -29,7 +29,7 @@ def readable(text):
             continue
         if re.fullmatch(r'[|\s:\-]+', s):
             continue
-        if '|' in s and i + 1 < len(lines) and re.fullmatch(r'\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*', lines[i + 1]):
+        if '|' in s and i + 1 < len(lines) and '|' in lines[i + 1] and re.fullmatch(r'[|\s:\-]+', lines[i + 1]):
             continue
         s = re.sub(r'[|* _~\-\[\]()]+', ' ', s).strip()
         if s:
@@ -66,7 +66,7 @@ def main():
             i = matches[0]
             section = body[headings[i].end():headings[i + 1].start() if i + 1 < len(headings) else len(body)]
             lines = readable(section)
-            if not lines or any(re.search(r'(?i)미정|추후 작성|작성 예정|(?<![a-z])(tbd|todo)(?![a-z])', line) for line in lines):
+            if not lines or any(re.search(r'(?i)(?<!\w)미정(?=$|[^\w]|입니다|이에요|이다|인|으로|이며|이고|을|의|이|은|된)|추후 작성|작성 예정|(?<![a-z])(tbd|todo)(?![a-z])', line) for line in lines):
                 errors.append(f'{rel}: {title} 절에 작성된 내용이 없거나 미정 표시가 있어요')
     for error in errors:
         print(error, file=sys.stderr)

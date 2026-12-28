@@ -56,3 +56,16 @@ test('색인 밖의 링크는 색인에 있는 링크를 대체하지 못함', (
   edit(dir, 'AGENTS.md', (s) => s.replace('| 제품 요구사항 | [prd](docs/prd.md) |\n', '').replace('## 리뷰 기준', '## 리뷰 기준\n\n[prd](docs/prd.md)'));
   assert.equal(check(dir).status, 1);
 }));
+
+test('한 열 표 머리글만 있는 절은 실패', () => sample((dir) => {
+  edit(dir, 'docs/prd.md', (s) => s.replace(/(## 대표적인 사용 흐름\n)[\s\S]*?(?=\n## )/, '$1\n| 항목 |\n| --- |\n'));
+  assert.equal(check(dir).status, 1);
+}));
+test('한 열 표의 데이터 행은 내용으로 인정', () => sample((dir) => {
+  edit(dir, 'docs/prd.md', (s) => s.replace(/(## 대표적인 사용 흐름\n)[\s\S]*?(?=\n## )/, '$1\n| 항목 |\n| --- |\n| 주소를 저장해요. |\n'));
+  assert.equal(check(dir).status, 0);
+}));
+test('이름 안의 미정은 미정 표시가 아님', () => sample((dir) => {
+  edit(dir, 'docs/prd.md', (s) => s.replace(/(## 대표적인 사용 흐름\n)[\s\S]*?(?=\n## )/, '$1\n사용자 이미정은 주소를 저장해요.\n'));
+  assert.equal(check(dir).status, 0);
+}));
