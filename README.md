@@ -8,13 +8,16 @@
 
 ## 구조
 
-작업 레포 정본 8종:
+작업 레포의 정본과 안내:
 
 | 파일 | 내용 |
 |---|---|
 | `AGENTS.md` | 입구: 무엇이 어디 있는지, 문서 색인, 리뷰 기준 |
 | `<구성요소>/README.md` | 무엇인지, 빌드·시험·배포 명령 |
-| `docs/definition.md` | 무엇, 원칙, 소관, 용어 |
+| `docs/definition.md` | 사용자와 문제, 제품 경계, 원칙 |
+| `docs/prd.md` | 사용 흐름, 보장 동작, 완료와 성공 기준 |
+| `docs/features.md` | 기능별 인수 조건, 실패와 복구 |
+| `docs/domain.md` | 용어, 상태와 수명, 불변식과 반례 |
 | `docs/roadmap.md` | Now / Next / Later |
 | `docs/architecture.md` | 구성요소 지도, 데이터 흐름, 배포 위치 |
 | `docs/specs/<영역>.md` | 지켜야 하는 계약 |
@@ -53,6 +56,8 @@ pre-commit install
 ```
 
 주의: `cp -R`은 대상에 이미 있는 `README.md`, `AGENTS.md`, `.github/workflows/docs.yml`을 덮어쓴다. 기존 프로젝트라면 먼저 백업하거나 파일을 하나씩 골라 복사한다.
+
+제품 정본 여섯 파일은 합성 예시다. 프로젝트의 실제 내용으로 바꾸고 AGENTS.md 색인의 직접 링크와 필수 절을 유지한다. 로컬 `product-docs` 훅은 Python 3으로 파일·링크와 필수 절의 누락, 중복, 빈 내용 및 미정 표시를 검사한다. 코드와 주석만 있는 절은 빈 내용이다. 문서 내용의 타당성은 별도 리뷰한다. 기존 프로젝트에는 파일을 덮어쓰지 말고 기존 자료를 보존하면서 필요한 내용과 훅·명시적 allow를 수동으로 합친다.
 
 `doccheck` 훅은 `.pre-commit-config.yaml`이 이 레포를 태그(`rev`)로 고정해 원격으로 받는다. 이 레포는 공개 레포라 로컬과 CI 모두 토큰이나 비밀값이 필요 없다.
 
@@ -107,7 +112,7 @@ DOCCHECK_RECORDS_PATH=../records pre-commit run --all-files
 | `mode` | `work` 또는 `records` | `work` |
 | `scan` | 검사 범위 glob | `docs/**` |
 | `ignore` | 검사에서 뺄 glob | 없음 |
-| `allow` | 허용 경로 glob | 정본 경로 6종과 `docs/generated/**` |
+| `allow` | 허용 경로 glob | 제품 정본 6종, `docs/specs/*.md`, `docs/rules/*.md`, `docs/upstream/*.md`, `docs/generated/**` |
 | `records_path` | records 로컬 경로 | 없음 |
 | `records_project` | records 안의 프로젝트 폴더 이름. 기록을 레포 루트에 바로 두었으면 `.` | 없음 |
 | `records_url` | records 원격 주소 | 없음 |

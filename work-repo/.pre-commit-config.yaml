@@ -2,6 +2,14 @@ default_language_version:
   node: lts
 
 repos:
+  - repo: local
+    hooks:
+      - id: product-docs
+        name: 제품 정본 검사
+        entry: python3 scripts/check-product-docs.py
+        language: system
+        always_run: true
+        pass_filenames: false
   - repo: https://github.com/chsm04/docs-template
     rev: v0.3.0
     hooks:

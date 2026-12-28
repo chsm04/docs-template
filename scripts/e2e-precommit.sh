@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # 견본 프로젝트(records 없음)에서 실제 pre-commit 훅을 끝까지 돌린다.
-# doccheck 훅은 이 레포의 현재 HEAD를, lychee와 markdownlint는 원격 레포를 쓴다.
+# 견본에 고정된 원격 doccheck 버전과 로컬 제품 문서 훅을 함께 검증한다.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-HEAD_SHA="$(git -C "$REPO" rev-parse HEAD)" || { echo "e2e: 실패 - 이 레포의 HEAD를 읽을 수 없어요"; exit 1; }
 TMP="$(mktemp -d)"
 SAMPLE="$TMP/sample"
 STEP="준비"
@@ -16,14 +15,6 @@ git init -q
 git config user.email e2e@example.com
 git config user.name e2e
 
-# doccheck 항목만 이 레포의 로컬 경로와 HEAD로 바꾼다.
-awk -v repo="$REPO" -v rev="$HEAD_SHA" '
-  /repo: https:\/\/github.com\/chsm04\/docs-template/ { print "  - repo: " repo; mode = 1; next }
-  mode == 1 && /rev:/ { print "    rev: " rev; mode = 0; next }
-  { print }
-' .pre-commit-config.yaml > .pre-commit-config.yaml.new && mv .pre-commit-config.yaml.new .pre-commit-config.yaml
-grep -q "repo: $REPO" .pre-commit-config.yaml || { STEP="설정 치환"; exit 1; }
-
 # 깨끗한 견본은 통과해야 한다.
 STEP="깨끗한 견본에서 pre-commit 실행"
 git add -A
@@ -33,6 +24,36 @@ echo "$out"
 # 통과한 훅의 출력도 보여야 한다(조용히 건너뜀 방지).
 STEP="건너뜀 줄이 보이는지"
 grep -q '건너뜀 \[sources\]: records_path 없음' <<<"$out" || exit 1
+
+# 로컬 제품 검사는 원격 doccheck의 고정 버전과 독립적으로 동작한다.
+STEP="고정 버전에서 제품 정본과 로컬 훅 검사"
+for file in definition prd features domain architecture roadmap; do
+  mv "docs/$file.md" "$TMP/$file.md"
+  out="$(pre-commit run product-docs --all-files 2>&1)" && rc=0 || rc=$?
+  [ "$rc" -eq 1 ] || exit 1
+  grep -q "docs/$file.md" <<<"$out" || exit 1
+  mv "$TMP/$file.md" "docs/$file.md"
+done
+cp docs/prd.md "$TMP/prd.bak"
+python3 - <<'PY2'
+from pathlib import Path
+p = Path('docs/prd.md')
+s = p.read_text()
+s = s.replace('사용자는 주소와 제목을 입력해 저장하고 목록에서 제목을 확인한 뒤 해당 주소를 열어요.', '미정')
+p.write_text(s)
+PY2
+out="$(pre-commit run product-docs --all-files 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 1 ] || exit 1
+cp "$TMP/prd.bak" docs/prd.md
+cp AGENTS.md "$TMP/AGENTS.product.bak"
+python3 - <<'PY2'
+from pathlib import Path
+p = Path('AGENTS.md')
+p.write_text(p.read_text().replace('(docs/prd.md)', '(docs/missing.md)'))
+PY2
+out="$(pre-commit run product-docs --all-files 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 1 ] || exit 1
+cp "$TMP/AGENTS.product.bak" AGENTS.md
 
 # lychee와 markdownlint-cli2는 문서 자리만 검사한다. 코드 안 시험용 문서·문자열은 건너뛴다.
 STEP="lychee·markdownlint가 문서 자리 밖을 건너뛰는지"

@@ -11,6 +11,9 @@ export class ConfigError extends Error {
 
 const DEFAULT_ALLOW = [
   'docs/definition.md',
+  'docs/prd.md',
+  'docs/features.md',
+  'docs/domain.md',
   'docs/roadmap.md',
   'docs/architecture.md',
   'docs/specs/*.md',

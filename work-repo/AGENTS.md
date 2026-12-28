@@ -6,9 +6,12 @@
 
 | 찾는 것 | 경로 |
 |---|---|
-| 프로젝트의 정의·원칙·소관·용어 | `docs/definition.md` |
-| 앞으로의 계획 | `docs/roadmap.md` |
-| 구성요소 지도와 배포 위치 | `docs/architecture.md` |
+| 사용자와 제품 경계 | [definition](docs/definition.md) |
+| 제품 요구사항 | [prd](docs/prd.md) |
+| 기능과 인수 조건 | [features](docs/features.md) |
+| 용어와 불변식 | [domain](docs/domain.md) |
+| 구조와 책임 | [architecture](docs/architecture.md) |
+| 현재와 이후 계획 | [roadmap](docs/roadmap.md) |
 | 지켜야 하는 계약 | `docs/specs/<영역>.md` |
 | 작업 규칙 | `docs/rules/*.md` |
 | 원본 포크의 고정 버전과 패치 이유 | `docs/upstream/*.md` |
