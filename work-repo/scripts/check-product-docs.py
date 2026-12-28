@@ -29,7 +29,7 @@ def readable(text):
             continue
         if re.fullmatch(r'[|\s:\-]+', s):
             continue
-        if s.startswith('|') and i + 1 < len(lines) and re.fullmatch(r'[|\s:\-]+', lines[i + 1].strip()):
+        if '|' in s and i + 1 < len(lines) and re.fullmatch(r'\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*', lines[i + 1]):
             continue
         s = re.sub(r'[|* _~\-\[\]()]+', ' ', s).strip()
         if s:
@@ -44,6 +44,8 @@ def main():
     content = re.sub(r'<!--.*?-->', '', content, flags=re.S)
     content = re.sub(r'(?ms)^\s*(`{3,}|~{3,}).*?^\s*\1\s*$', '', content)
     content = re.sub(r'`+[^`]*`+', '', content)
+    match = re.search(r'(?ms)^##[ \t]+문서 색인[ \t]*#*[ \t]*$\n(.*?)(?=^#{1,2}[ \t]+|\Z)', content)
+    content = match.group(1) if match else ''
     for name, required in SECTIONS.items():
         rel = f'docs/{name}.md'
         file = ROOT / rel
@@ -64,7 +66,7 @@ def main():
             i = matches[0]
             section = body[headings[i].end():headings[i + 1].start() if i + 1 < len(headings) else len(body)]
             lines = readable(section)
-            if not lines or any(re.search(r'(?i)(?<![\w가-힣])(미정|추후 작성|작성 예정|tbd|todo)(?![\w가-힣])', line) for line in lines):
+            if not lines or any(re.search(r'(?i)미정|추후 작성|작성 예정|(?<![a-z])(tbd|todo)(?![a-z])', line) for line in lines):
                 errors.append(f'{rel}: {title} 절에 작성된 내용이 없거나 미정 표시가 있어요')
     for error in errors:
         print(error, file=sys.stderr)

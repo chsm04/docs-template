@@ -39,7 +39,7 @@ python3 - <<'PY2'
 from pathlib import Path
 p = Path('docs/prd.md')
 s = p.read_text()
-s = s.replace('사용자는 주소를 저장하고 목록에서 제목을 확인한 뒤 해당 주소를 열어요.', '미정')
+s = s.replace('사용자는 주소와 제목을 입력해 저장하고 목록에서 제목을 확인한 뒤 해당 주소를 열어요.', '미정')
 p.write_text(s)
 PY2
 out="$(pre-commit run product-docs --all-files 2>&1)" && rc=0 || rc=$?

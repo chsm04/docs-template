@@ -41,3 +41,18 @@ test('색인에서 코드 안의 링크는 링크로 인정하지 않는다', ()
   edit(dir, 'AGENTS.md', (s) => s.replace('[prd](docs/prd.md)', '`[prd](docs/prd.md)`'));
   assert.notEqual(check(dir).status, 0);
 }));
+
+test('미정 문장과 선행 구분자 없는 표 머리글만 있는 절은 실패', () => {
+  for (const body of ['미정입니다.', '항목 | 설명\n--- | ---']) sample((dir) => {
+    edit(dir, 'docs/prd.md', (s) => s.replace(/(## 대표적인 사용 흐름\n)[\s\S]*?(?=\n## )/, `$1\n${body}\n`));
+    assert.equal(check(dir).status, 1, body);
+  });
+});
+test('표에 실제 행이 있으면 유효한 내용', () => sample((dir) => {
+  edit(dir, 'docs/prd.md', (s) => s.replace(/(## 대표적인 사용 흐름\n)[\s\S]*?(?=\n## )/, '$1\n항목 | 설명\n--- | ---\n저장 | 주소를 보관해요.\n'));
+  assert.equal(check(dir).status, 0);
+}));
+test('색인 밖의 링크는 색인에 있는 링크를 대체하지 못함', () => sample((dir) => {
+  edit(dir, 'AGENTS.md', (s) => s.replace('| 제품 요구사항 | [prd](docs/prd.md) |\n', '').replace('## 리뷰 기준', '## 리뷰 기준\n\n[prd](docs/prd.md)'));
+  assert.equal(check(dir).status, 1);
+}));
