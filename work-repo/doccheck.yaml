@@ -1,4 +1,16 @@
 mode: work
+# 기존 고정 버전에서도 여섯 정본을 허용한다.
+allow:
+  - docs/definition.md
+  - docs/prd.md
+  - docs/features.md
+  - docs/domain.md
+  - docs/architecture.md
+  - docs/roadmap.md
+  - docs/specs/*.md
+  - docs/rules/*.md
+  - docs/upstream/*.md
+  - docs/generated/**
 # records 레포를 함께 검사하려면 아래를 채운다.
 # records_path: ../records
 # records_project: myproject  # 기록을 레포 루트에 바로 두었으면 "."

@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const source = path.resolve('work-repo');
+const files = ['definition', 'prd', 'features', 'domain', 'architecture', 'roadmap'];
+function sample(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'product-docs-'));
+  try { fs.cpSync(source, dir, { recursive: true }); fn(dir); }
+  finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+function check(dir) {
+  return spawnSync('python3', ['scripts/check-product-docs.py'], { cwd: dir, encoding: 'utf8' });
+}
+function edit(dir, file, transform) {
+  const p = path.join(dir, file); fs.writeFileSync(p, transform(fs.readFileSync(p, 'utf8')));
+}
+test('제품 문서 견본은 통과하고 필수 파일 각각의 삭제는 실패', () => sample((dir) => {
+  assert.equal(check(dir).status, 0);
+  for (const name of files) {
+    const p = path.join(dir, `docs/${name}.md`); const text = fs.readFileSync(p);
+    fs.unlinkSync(p); assert.notEqual(check(dir).status, 0, name); fs.writeFileSync(p, text);
+  }
+}));
+test('필수 절의 공란, 미정, 표 머리글, 주석과 코드만 있는 답변 및 중복은 실패', () => {
+  for (const body of ['', '미정', '| 항목 | 설명 |\n|---|---|', '<!-- 본문 -->', '```text\n예시\n```', '    코드만 있어요']) sample((dir) => {
+    edit(dir, 'docs/prd.md', (s) => s.replace(/(## 대표적인 사용 흐름\n)[\s\S]*?(?=\n## )/, `$1\n${body}\n`));
+    assert.notEqual(check(dir).status, 0, body);
+  });
+  sample((dir) => { edit(dir, 'docs/prd.md', (s) => `${s}\n## 대표적인 사용 흐름\n\n중복이에요.\n`); assert.notEqual(check(dir).status, 0); });
+});
+test('색인의 각 문서 링크 누락은 실패', () => sample((dir) => {
+  const p = path.join(dir, 'AGENTS.md'); const original = fs.readFileSync(p, 'utf8');
+  for (const name of files) { fs.writeFileSync(p, original.replace(`docs/${name}.md`, `docs/missing-${name}.md`)); assert.notEqual(check(dir).status, 0, name); }
+}));
+
+test('색인에서 코드 안의 링크는 링크로 인정하지 않는다', () => sample((dir) => {
+  edit(dir, 'AGENTS.md', (s) => s.replace('[prd](docs/prd.md)', '`[prd](docs/prd.md)`'));
+  assert.notEqual(check(dir).status, 0);
+}));

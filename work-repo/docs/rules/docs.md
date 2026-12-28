@@ -9,9 +9,12 @@ topic: docs-rules
 | 문서 | 담는 것 | 언제 고치나 | 생성하나 |
 |---|---|---|---|
 | `AGENTS.md` | 문서 색인, 검증 명령, 리뷰 기준 | 문서를 추가·삭제·이동할 때 | 아니오 |
-| `docs/definition.md` | 정의, 원칙, 소관, 용어 | 범위나 용어가 바뀔 때 | 아니오 |
+| `docs/definition.md` | 사용자와 문제, 제품 경계, 원칙 | 제품 범위가 바뀔 때 | 아니오 |
+| `docs/prd.md` | 사용 흐름, 보장 동작, 완료와 성공 기준 | 제품 요구사항이 바뀔 때 | 아니오 |
+| `docs/features.md` | 기능과 인수 조건, 실패와 복구 | 기능이 바뀔 때 | 아니오 |
+| `docs/domain.md` | 용어, 상태와 수명, 불변식과 반례 | 도메인이 바뀔 때 | 아니오 |
 | `docs/roadmap.md` | 앞으로 할 일 | 계획이 바뀌거나 항목이 끝날 때 | 아니오 |
-| `docs/architecture.md` | 품질 목표, 제약, 해법 전략, 1단계 구성요소 지도, 데이터 흐름, 배포 위치 | 구조나 배포가 바뀔 때 | 아니오. 상세 뷰는 `docs/generated/` |
+| `docs/architecture.md` | 목표 구조, 책임과 경계, 데이터 흐름과 배치, 변경 제약과 이유 | 구조나 배포가 바뀔 때 | 아니오. 상세 뷰는 `docs/generated/` |
 | `docs/specs/` | 밖에서 관찰할 수 있는 동작, 기계 계약 위치, 예시 | 계약을 바꾸는 PR에서 | 필드 정의는 계약 파일에서 생성할 수 있다 |
 | `docs/rules/` | 상황, 쓸 도구·명령, 확인 방법, 이유, 강제 수단 | 작업 방식이 바뀔 때 | 아니오 |
 | `docs/upstream/` | 고정 버전, 패치 표 | 버전을 올리거나 패치를 더하고 뺄 때 | 아니오 |
@@ -32,4 +35,4 @@ topic: docs-rules
 
 ## 강제 수단
 
-`doccheck`(`allow`, `date-name`, `schema`, `topic-dup`, `records-link`, `generated`), `lychee`, `markdownlint-cli2`. 생성물 재생성 비교는 프로젝트가 건 훅이 맡는다.
+로컬 `product-docs` 훅은 여섯 정본의 파일과 색인 링크, 필수 절과 내용을 검사한다. 내용의 타당성은 리뷰한다. `doccheck`(`allow`, `date-name`, `schema`, `topic-dup`, `records-link`, `generated`), `lychee`, `markdownlint-cli2`. 생성물 재생성 비교는 프로젝트가 건 훅이 맡는다.

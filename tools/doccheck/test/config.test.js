@@ -18,7 +18,8 @@ test('doccheck.yaml 없으면 기본값', () => {
   assert.deepEqual(c.scan, ['docs/**']);
   assert.deepEqual(c.ignore, []);
   assert.deepEqual(c.allow, [
-    'docs/definition.md', 'docs/roadmap.md', 'docs/architecture.md',
+    'docs/definition.md', 'docs/prd.md', 'docs/features.md', 'docs/domain.md',
+    'docs/roadmap.md', 'docs/architecture.md',
     'docs/specs/*.md', 'docs/rules/*.md', 'docs/upstream/*.md', 'docs/generated/**',
   ]);
   assert.deepEqual(c.generated, []);
